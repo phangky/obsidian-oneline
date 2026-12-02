@@ -1,0 +1,362 @@
+import type {
+	OneLineIssue,
+	OneLineQuery,
+	QueryCondition,
+	QueryParseResult,
+	TagSchema,
+} from './types';
+
+const DEFAULT_PER_PAGE = 20;
+const MIN_PER_PAGE = 1;
+const MAX_PER_PAGE = 200;
+
+type ParsedToken =
+	| { type: 'condition'; condition: QueryCondition }
+	| { type: 'per'; perPage: number }
+	| null;
+
+export function parseQuery(
+	source: string,
+	schemas: ReadonlyMap<string, TagSchema>,
+	defaultPerPage = DEFAULT_PER_PAGE,
+): QueryParseResult {
+	const issues: OneLineIssue[] = [];
+	const lines = source.replace(/\r\n?/g, '\n').split('\n');
+	const nonEmptyLines = lines
+		.map((line) => line.trim())
+		.filter((line) => line.length > 0);
+
+	if (nonEmptyLines.length === 0) {
+		issues.push({
+			code: 'query-empty',
+			message: { key: 'query.empty' },
+			severity: 'error',
+		});
+		return { query: null, issues };
+	}
+
+	const tokens = tokenize(nonEmptyLines.join(' '));
+	const tagToken = tokens[0] ?? '';
+	if (!tagToken.startsWith('#')) {
+		issues.push({
+			code: 'query-tag',
+			message: { key: 'query.tag' },
+			severity: 'error',
+		});
+		return { query: null, issues };
+	}
+
+	const tagName = tagToken.slice(1).trim();
+	if (tagName.length === 0) {
+		issues.push({
+			code: 'query-tag',
+			message: { key: 'query.tag' },
+			severity: 'error',
+		});
+		return { query: null, issues };
+	}
+
+	const schema = schemas.get(tagName.toLowerCase());
+	if (!schema) {
+		issues.push({
+			code: 'query-tag-unknown',
+			message: { key: 'query.tagUnknown', params: { tag: tagName } },
+			severity: 'error',
+			tag: tagName,
+		});
+		return { query: null, issues };
+	}
+
+	for (let index = 1; index < tokens.length; index += 1) {
+		if ((tokens[index] ?? '').startsWith('#')) {
+			issues.push({
+				code: 'query-extra-tag',
+				message: { key: 'query.extraTag' },
+				severity: 'error',
+				tag: tagName,
+			});
+			return { query: null, issues };
+		}
+	}
+
+	let perPage = clampPerPage(defaultPerPage);
+	const conditions: QueryCondition[] = [];
+
+	for (let index = 1; index < tokens.length; index += 1) {
+		const token = tokens[index] ?? '';
+		const parsed = parseToken(token, schema, issues);
+		if (parsed === null) {
+			continue;
+		}
+		if (parsed.type === 'per') {
+			perPage = parsed.perPage;
+		} else {
+			conditions.push(parsed.condition);
+		}
+	}
+
+	const query: OneLineQuery = {
+		tag: schema.tag,
+		conditions,
+		perPage,
+	};
+	return { query, issues };
+}
+
+function parseToken(
+	token: string,
+	schema: TagSchema,
+	issues: OneLineIssue[],
+): ParsedToken {
+	let text = token;
+	let negated = false;
+	if (text.startsWith('-')) {
+		negated = true;
+		text = text.slice(1);
+	}
+
+	if (text.length === 0) {
+		issues.push({
+			code: 'query-condition',
+			message: { key: 'query.conditionEmpty' },
+			severity: 'warning',
+			tag: schema.tag,
+		});
+		return null;
+	}
+
+	const separator = findSeparator(text);
+	if (separator === -1) {
+		const value = unquote(text);
+		if (value.length === 0) {
+			issues.push({
+				code: 'query-condition',
+				message: { key: 'query.conditionNoValue' },
+				severity: 'warning',
+				tag: schema.tag,
+			});
+			return null;
+		}
+		return {
+			type: 'condition',
+			condition: {
+				kind: 'bare',
+				value,
+				negated,
+				columnIndex: null,
+				columnName: null,
+			},
+		};
+	}
+
+	const key = unquote(text.slice(0, separator));
+	const value = unquote(text.slice(separator + 1));
+
+	if (key.length === 0) {
+		issues.push({
+			code: 'query-condition',
+			message: { key: 'query.conditionNoColumn' },
+			severity: 'warning',
+			tag: schema.tag,
+		});
+		return null;
+	}
+
+	if (value.length === 0) {
+		issues.push({
+			code: 'query-condition',
+			message: { key: 'query.conditionKeyNoValue', params: { key } },
+			severity: 'warning',
+			tag: schema.tag,
+			column: key,
+		});
+		return null;
+	}
+
+	if (!negated && key.toLowerCase() === 'per-page') {
+		const perPage = parsePerPage(value);
+		if (perPage === null) {
+			issues.push({
+				code: 'query-per',
+				message: { key: 'query.perInvalid', params: { value } },
+				severity: 'warning',
+				tag: schema.tag,
+			});
+			return null;
+		}
+		return { type: 'per', perPage };
+	}
+
+	const column = schema.columns.find(
+		(candidate) => candidate.name.toLowerCase() === key.toLowerCase(),
+	);
+	if (!column) {
+		issues.push({
+			code: 'query-column',
+			message: { key: 'query.columnUnknown', params: { key } },
+			severity: 'warning',
+			tag: schema.tag,
+			column: key,
+		});
+		return null;
+	}
+
+	return {
+		type: 'condition',
+		condition: {
+			kind: 'column',
+			value,
+			negated,
+			columnIndex: column.index,
+			columnName: column.name,
+		},
+	};
+}
+
+function tokenize(input: string): string[] {
+	const tokens: string[] = [];
+	let current = '';
+	let inQuote = false;
+	let inWikilink = false;
+
+	for (let index = 0; index < input.length; index += 1) {
+		const char = input.charAt(index);
+		if (inQuote) {
+			current += char;
+			if (char === '"') {
+				inQuote = false;
+			}
+			continue;
+		}
+		if (inWikilink) {
+			if (char === ']' && input.charAt(index + 1) === ']') {
+				current += ']]';
+				index += 1;
+				inWikilink = false;
+			} else {
+				current += char;
+			}
+			continue;
+		}
+		if (char === '"') {
+			inQuote = true;
+			current += char;
+			continue;
+		}
+		if (
+			char === '[' &&
+			input.charAt(index + 1) === '[' &&
+			input.indexOf(']]', index + 2) !== -1
+		) {
+			inWikilink = true;
+			current += '[[';
+			index += 1;
+			continue;
+		}
+		if (/\s/u.test(char)) {
+			if (current.length > 0) {
+				tokens.push(current);
+				current = '';
+			}
+			continue;
+		}
+		current += char;
+	}
+
+	if (current.length > 0) {
+		tokens.push(current);
+	}
+	return tokens;
+}
+
+function findSeparator(token: string): number {
+	let inQuote = false;
+	let inWikilink = false;
+	for (let index = 0; index < token.length; index += 1) {
+		const char = token.charAt(index);
+		if (inQuote) {
+			if (char === '"') {
+				inQuote = false;
+			}
+			continue;
+		}
+		if (inWikilink) {
+			if (char === ']' && token.charAt(index + 1) === ']') {
+				inWikilink = false;
+				index += 1;
+			}
+			continue;
+		}
+		if (char === '"') {
+			inQuote = true;
+			continue;
+		}
+		if (
+			char === '[' &&
+			token.charAt(index + 1) === '[' &&
+			token.indexOf(']]', index + 2) !== -1
+		) {
+			inWikilink = true;
+			index += 1;
+			continue;
+		}
+		if (char === ':' || char === '：') {
+			return index;
+		}
+	}
+	return -1;
+}
+
+function unquote(value: string): string {
+	const trimmed = value.trim();
+	if (trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')) {
+		return trimmed.slice(1, -1);
+	}
+	return trimmed;
+}
+
+function parsePerPage(value: string): number | null {
+	if (!/^[0-9]+$/.test(value)) {
+		return null;
+	}
+	const parsed = Number.parseInt(value, 10);
+	if (!Number.isFinite(parsed) || parsed < MIN_PER_PAGE) {
+		return null;
+	}
+	return Math.min(MAX_PER_PAGE, parsed);
+}
+
+function clampPerPage(value: number): number {
+	if (!Number.isFinite(value)) {
+		return DEFAULT_PER_PAGE;
+	}
+	return Math.min(MAX_PER_PAGE, Math.max(MIN_PER_PAGE, Math.trunc(value)));
+}
+
+export function formatQueryConditions(query: OneLineQuery): string {
+	const parts: string[] = [];
+	for (const condition of query.conditions) {
+		const prefix = condition.negated ? '-' : '';
+		if (condition.kind === 'bare') {
+			parts.push(`${prefix}${formatQueryValue(condition.value)}`);
+		} else {
+			const name = condition.columnName ?? '';
+			parts.push(`${prefix}${name}:${formatQueryValue(condition.value)}`);
+		}
+	}
+	return parts.join(' · ');
+}
+
+export function formatQueryTitle(query: OneLineQuery): string {
+	const conditions = formatQueryConditions(query);
+	return conditions.length > 0
+		? `#${query.tag} · ${conditions}`
+		: `#${query.tag}`;
+}
+
+function formatQueryValue(value: string): string {
+	if (/^!?\[\[.*\]\]$/u.test(value)) {
+		return value;
+	}
+	return /[\s·"]/u.test(value) ? `"${value}"` : value;
+}

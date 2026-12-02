@@ -1,0 +1,449 @@
+# OneLine
+
+Turn tag-prefixed, pipe-separated lines into filterable tables inside Obsidian,
+and insert new records with triggers like `;food`.
+
+**One line. One record.**
+
+[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md)
+
+[![GitHub release](https://img.shields.io/github/v/release/phangky/obsidian-oneline?style=flat-square)](https://github.com/phangky/obsidian-oneline/releases)
+[![License](https://img.shields.io/github/license/phangky/obsidian-oneline?style=flat-square)](LICENSE)
+[![Obsidian](https://img.shields.io/badge/Obsidian-1.8.7%2B-7C3AED?style=flat-square)](https://obsidian.md)
+
+![OneLine table](assets/screenshots/table-en.png)
+
+## Why OneLine?
+
+Most ways to record something in Obsidian push you toward one of two extremes:
+
+- Fill in frontmatter or properties for every entry. It is structured, but slow
+  when you just want to jot something down.
+- Tag a line. It is fast to write and easy to find, but tags alone only give you
+  a list of search results, not a table.
+
+OneLine is for the middle ground. Keep writing plain text, one record per line:
+
+```
+#food | 🍜Kolomee | 📍Kuching Cafe | 💰8 | ⭐⭐⭐⭐
+```
+
+When you want to browse, add a small query block:
+
+````
+```oneline
+#food
+```
+````
+
+To add a new record, type a trigger such as `;food` and OneLine inserts the line
+for you.
+
+That is it. No frontmatter to maintain, no fields to fill in for every note, and
+no database. The line stays readable as plain text, and the same lines become a
+table when you need one.
+
+| Approach | Writing | Browsing |
+|---|---|---|
+| Frontmatter / properties | Fill in fields per note | Needs extra tooling |
+| Tags only | Fast | Search results, no table |
+| OneLine | One plain-text line | Table from a query block |
+
+## Features
+
+- Write records as plain text. No frontmatter, properties, or database required.
+- Use any kind of record: food, travel, haircuts, reading, workouts, and more.
+- Collect record lines from any Markdown file in your vault.
+- Define a table header per tag with emoji icons and as many custom columns as you need.
+- Insert new records with editor triggers such as `;food`.
+- Filter with a small, Obsidian-like query syntax.
+- Split long queries across multiple lines with the same AND/OR rules.
+- Suggest column names with `@` while writing a query.
+- Align columns with `:left`, `:center`, or `:right`.
+- Hide the source column, place it first or last, and show titles or a link icon.
+- See where every row comes from and click to jump to the source line.
+- Render cell contents as Markdown, so `[[wikilinks]]` work.
+- Paginate large tables.
+- Follow Obsidian's language setting (English, Simplified Chinese, Traditional Chinese).
+- Works offline. No network requests, no telemetry.
+
+## Project status
+
+OneLine is a personal project shared in case it is useful to others. Issues
+are welcome; pull requests are reviewed on a best-effort basis, with no promised
+timeline or feature roadmap.
+
+This project was built with AI assistance. Released behavior is covered by
+automated tests and manual testing.
+
+## Installation
+
+### Community plugins
+
+Not published to the community catalog yet. Use one of the options below.
+
+### BRAT (beta)
+
+1. Install and enable [BRAT](https://github.com/TfTHacker/obsidian42-brat).
+2. Run **BRAT: Add a beta plugin for testing**.
+3. Enter `phangky/obsidian-oneline`.
+4. Enable **OneLine** in **Settings → Community plugins**.
+
+### Manual
+
+1. Download `main.js`, `manifest.json`, and `styles.css` from the latest release.
+2. Put them in `<Vault>/.obsidian/plugins/oneline/`.
+3. Reload Obsidian.
+4. Enable **OneLine** in **Settings → Community plugins**.
+
+## Quick start
+
+### 1. Create a tag profile
+
+Open **Settings → OneLine → Tag profiles** and add a profile:
+
+- **Tag**: `food`
+- **Table header**: `🍜Dish | 📍Place | 💰Price(RM):right | ⭐Rating`
+- **Trigger**: `food`
+- **Insert template**: `🍜${cursor} | 📍 | 💰 | ⭐`
+
+The tag is added automatically to the table header and insert template; enter only
+the fields after `#tag |`.
+
+The first emoji in each header field becomes the column icon. The remaining text
+is the column name, which is also the query key (`place:Kuching`).
+
+### 2. Add a record
+
+The fastest way is the trigger from the profile. In a note, type `;food` followed
+by a space or Enter:
+
+```
+;food
+```
+
+OneLine replaces the token with the insert template and puts the cursor where
+`${cursor}` was:
+
+```
+#food | 🍜 | 📍 | 💰 | ⭐
+```
+
+You can also type a record line directly:
+
+```
+#food | 🍜Kolomee | 📍Kuching Cafe | 💰8 | ⭐⭐⭐⭐
+#food | 🍜Laksa | 📍Carpenter Street | 💰9 | ⭐⭐⭐⭐⭐
+```
+
+The backticks above are only for display. Put these lines directly in the note;
+OneLine skips record lines inside code fences.
+
+### 3. Display records as a table
+
+Add a separate `oneline` code block; keep the record lines outside it:
+
+````
+```oneline
+#food
+```
+````
+
+## Data line format
+
+```
+#tag | field 1 | field 2 | ...
+```
+
+- The line must start with a configured tag (after optional list/quote prefixes
+  such as `- `, `> `, or `1. `).
+- Fields are separated by `|` or the full-width `｜`.
+- Field separators inside `[[wikilinks|aliases]]`, escaped `\|`, inline code, and
+  double quotes are ignored.
+- Tags are case-insensitive and matched exactly (sub-tags are not expanded).
+- Lines inside fenced code blocks, inline code, YAML frontmatter, `%% comments %%`,
+  and `<!-- HTML comments -->` are skipped.
+- Missing fields are padded with empty cells; extra fields are ignored and
+  reported as a warning.
+- Everything is plain text. Currency, ratings, and multi-value fields are not
+  parsed or normalized.
+
+## Table headers
+
+Each tag profile has a table header. OneLine is not food-specific; these are just
+examples. Use it for anything you record as one line:
+
+```
+#food | 🍜Dish | 📍Place | 💰Price(RM):right | ⭐Rating
+#travel | 🌍Destination | 📅Date | 💰Cost(RM):right | ⭐Rating
+#haircut | ✂️Style | 📍Barber | 💰Price(RM):right | 📅Date
+#reading | 📚Title | ✍️Author | ⭐Rating | 📝Notes
+```
+
+Every profile requires all four fields: **tag**, **table header**, **trigger**,
+and **insert template**. Missing any field shows an error and the profile is not
+used for tables or triggers. Triggers are limited to **20 characters**.
+
+Columns are fully customizable: choose any column names and any number of
+columns. There is no fixed column limit; wide tables scroll horizontally.
+
+In the profile editor, enter only the fields after the tag; OneLine adds `#tag |`
+when saving.
+
+Rules:
+
+- The first segment is the tag.
+- Every following segment is a column.
+- The first emoji is the icon; the rest is the column name.
+- Column names cannot contain spaces, `:` / `：`, `|` / `｜`, and must be unique
+  within a tag. Use `Price(RM)`, not `Price (RM)`; keep the unit in the header
+  without a space.
+- Add `:left`, `:center`, or `:right` to a column name to set its alignment.
+  The suffix is removed from the displayed name and query key.
+- Reserved names: `per-page`, `sort`, `limit`.
+- Invalid headers are reported in settings and skipped.
+
+## Triggers
+
+A trigger inserts a record template while you type. It lives in the same tag
+profile as the table header.
+
+- **Prefix**: one global symbol, default `;`. Change it to `:` in settings if
+  you prefer. Letters, numbers, whitespace, and reserved Markdown characters are
+  not allowed.
+- **Trigger**: the keyword after the prefix. `food` gives you `;food`.
+- **Insert template**: the fields to insert after the tag. Use `${cursor}` to
+  choose where the cursor lands. Without it, the cursor goes to the end. The tag
+  is added automatically.
+
+Behavior:
+
+- Type `;food` and then a delimiter such as a space, Enter, or `|`. The token is
+  replaced; the delimiter is kept.
+- Typing the prefix and part of a trigger, such as `;f`, shows a suggestion with a
+  preview. Press Enter or Tab to insert it immediately.
+- The prefix must be at the start of a line or after whitespace. `abc;food` does
+  not expand.
+- Triggers are case-insensitive.
+- Triggers work in the editor; they do not run in reading view.
+- Triggers do not fire inside code blocks, inline code, YAML frontmatter,
+  `%% comments %%`, or `<!-- HTML comments -->`.
+- Turn off **Auto-expand** to use only the **Expand trigger**
+  command.
+- `Ctrl+Z` undoes the insertion in one step.
+
+Use **Generate from header** in the profile editor to create a matching insert
+template, with `${cursor}` in the first field.
+
+## Query syntax
+
+Put a query in a `oneline` code block:
+
+````
+```oneline
+#tag [conditions...] [per-page:N]
+```
+````
+
+All non-empty lines are joined with spaces as one query; blank lines are
+ignored. The first token must be the tag. A second `#tag` is an error.
+
+### Conditions
+
+| Form | Meaning |
+|---|---|
+| `#food` | All records with the tag |
+| `Kuching` | Any data column contains `Kuching` |
+| `place:Kuching` | The `Place` column contains `Kuching` |
+| `dish:Laksa` | Any matching value in the `Dish` column |
+| `place:Kuching dish:Laksa` | Different columns: AND |
+| `dish:Laksa dish:Kolomee` | Same column: OR |
+| `place:Kuching -dish:Laksa` | `-` excludes |
+| `place:"Kuching city center"` | Quote values containing spaces |
+| `place:[[Kuching city center]]` | Spaces inside `[[wikilinks]]` are kept |
+| `per-page:50` | 50 rows per page |
+
+Matching is case-insensitive substring matching. Bare words search every data
+column but not the tag or the header.
+
+### Column suggestions
+
+On the first query line, or any later condition line, type `@` to list the
+columns for that tag. Type `@dish` to filter the list. Select with Enter or Tab
+to insert `dish:`. Use `-@` to insert a negated condition such as `-dish:`. The
+`@` prefix only works inside an `oneline` code block and is not part of the
+query syntax.
+
+![Column suggestions](assets/screenshots/query-suggestions-en.png)
+
+### Examples
+
+````
+```oneline
+#food
+```
+````
+
+````
+```oneline
+#food
+place:Kuching
+dish:Laksa
+per-page:20
+```
+````
+
+````
+```oneline
+#food place:Kuching
+```
+````
+
+````
+```oneline
+#food place:Kuching -dish:Laksa
+```
+````
+
+## Settings
+
+Settings are grouped into **Tag profiles**, **Table display**, **Source**, **Triggers**, and **Scanning**.
+
+| Setting | Default | Description |
+|---|---|---|
+| Tag profiles | empty | Manage tags, table headers, triggers, and insert templates |
+| Table title | Chips | Choose Off, Chips, Inline, or Two lines |
+| Table header style | Follow theme | Follow theme, Segmented, Minimal, or Plain |
+| Source: Position | First | Hidden, First, or Last |
+| Source: Header | Auto (`🔗 Source`) | Custom header text; leave empty to follow the interface language |
+| Source: Label | Note title | Note title or Link icon |
+| Source: Title display | Truncate | Truncate long titles, Wrap, or show the Full title |
+| Hide column icons in cells | off | Remove repeated column icons from cells; header icons stay |
+| Rows per page | 20 | Choose 10, 20, 30, 50, 100, or 200; `per-page:N` can override |
+| Prefix | `;` | One global symbol; change to `:` if you prefer |
+| Auto-expand | on | Replace a trigger when you type a delimiter |
+| Scan scope | Entire vault | Entire vault, only selected folders, or all except selected |
+| Rebuild index | — | Re-scan the vault manually |
+
+Changing tags or table headers rebuilds the index. Trigger-only changes update the
+editor triggers without re-scanning the vault.
+
+Folders are chosen with a searchable picker; subfolders are included. If you choose
+**Only these folders** and the list is empty, nothing is scanned until you add one.
+
+## How it works
+
+- The plugin builds a local index after Obsidian finishes loading.
+- It pre-filters files using Obsidian's metadata cache, then reads only the
+  matching notes.
+- File changes are debounced before the index is updated.
+- Open tables are re-rendered automatically.
+- Records are ordered by file path, then by line number.
+
+## Privacy
+
+OneLine runs entirely on your device.
+
+- No network requests.
+- No telemetry.
+- No vault contents are read outside your vault or sent anywhere.
+
+## Compatibility
+
+- Obsidian 1.8.7 or later.
+- Desktop and mobile (`isDesktopOnly: false`).
+
+## Languages
+
+The interface follows Obsidian's language setting. English, Simplified Chinese, and Traditional Chinese are supported; other languages fall back to English.
+
+## Limitations (MVP)
+
+- No sorting, `sort:`, `limit:`, or click-to-sort.
+- No currency, rating, multi-value, or date parsing.
+- No CSV export or in-table editing.
+- One table per code block.
+- One trigger per tag (no aliases).
+- Source lines stay visible in notes.
+
+## Troubleshooting
+
+**My table is empty.**
+
+- Is the tag configured in **Tag profiles**?
+- Does the record line start with `#tag` (after list/quote prefixes)?
+- Does the line contain `|` or `｜`?
+- Is the line inside a code block, frontmatter, or a comment? Those are skipped.
+
+**Columns are shifted.**
+
+- Check the number of fields in the record. Missing fields are padded, extra
+  fields are ignored. The table shows a warning with the file and line.
+
+**A search returns unexpected rows.**
+
+- Matching is case-insensitive substring matching. `place:Kuching` also matches
+  `Kuching city center`. Add more specific conditions to narrow the result.
+
+**My trigger does not expand.**
+
+- Is the prefix at the start of a line or after a space?
+- Are you inside a code block, inline code, frontmatter, or a comment?
+- Did you type a delimiter such as a space, Enter, or `|` after the trigger?
+- Is **Auto-expand** turned off? Run **Expand trigger** instead.
+- Does the tag profile have both a trigger and an insert template?
+
+**I changed settings but the table did not update.**
+
+- Wait a moment for the debounce, then reopen the note. You can also press
+  **Rebuild index**.
+
+## Development
+
+Requirements: Node.js 22.12 or later.
+
+```bash
+npm install
+npm run dev      # watch mode
+npm run build    # production build
+npm run lint
+npm test
+```
+
+To try your local build:
+
+1. Copy `main.js`, `manifest.json`, and `styles.css` into
+   `<Vault>/.obsidian/plugins/oneline/`.
+2. Reload Obsidian and enable **OneLine**.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
+
+## Release
+
+1. Update `manifest.json` and `package.json` versions.
+2. Update `versions.json` with the new plugin version and minimum app version.
+3. Commit, then tag with the exact version (no `v` prefix):
+
+   ```bash
+   git tag 0.1.0
+   git push origin 0.1.0
+   ```
+
+4. The release workflow builds the plugin and creates a draft GitHub release with
+   `main.js`, `manifest.json`, and `styles.css`.
+5. Publish the draft release.
+
+## Contributing
+
+Issues and pull requests are welcome. PRs are reviewed on a best-effort basis;
+there is no promised timeline or feature roadmap. Please read
+[CONTRIBUTING.md](CONTRIBUTING.md) first.
+
+## License
+
+[MIT](LICENSE)
+
+## Acknowledgements
+
+The project started from the official
+[Obsidian sample plugin](https://github.com/obsidianmd/obsidian-sample-plugin).
