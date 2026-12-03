@@ -1,3 +1,5 @@
+import { createHtmlElement } from './dom';
+
 export class TFile {
 	path: string;
 	name: string;
@@ -89,7 +91,7 @@ export class Notice {
 	}
 }
 
-export class EditorSuggest<T> {
+export class EditorSuggest {
 	app: unknown;
 	context: unknown = null;
 	limit = 0;
@@ -139,7 +141,7 @@ export class PluginSettingTab {
 	constructor(app: unknown, plugin: unknown) {
 		this.app = app;
 		this.plugin = plugin;
-		this.containerEl = document.createElement('div');
+		this.containerEl = createHtmlElement('div');
 	}
 
 	display(): void {}
@@ -150,12 +152,12 @@ export class Setting {
 	readonly descEl: HTMLElement;
 
 	constructor(private readonly containerEl: HTMLElement) {
-		this.descEl = document.createElement('div');
+		this.descEl = createHtmlElement('div');
 		this.containerEl.appendChild(this.descEl);
 	}
 
 	private append(tag: string, text?: string): HTMLElement {
-		const element = document.createElement(tag);
+		const element = createHtmlElement(tag);
 		if (text !== undefined) {
 			element.textContent = text;
 		}
@@ -219,7 +221,7 @@ export class Setting {
 		const select = this.append('select') as HTMLSelectElement;
 		const component = {
 			addOption: (value: string, label: string) => {
-				const option = document.createElement('option');
+				const option = createHtmlElement('option') as HTMLOptionElement;
 				option.value = value;
 				option.textContent = label;
 				select.appendChild(option);
@@ -285,8 +287,8 @@ export class Modal {
 
 	constructor(app: unknown) {
 		this.app = app;
-		this.contentEl = document.createElement('div');
-		this.titleEl = document.createElement('div');
+		this.contentEl = createHtmlElement('div');
+		this.titleEl = createHtmlElement('div');
 	}
 
 	open(): void {}

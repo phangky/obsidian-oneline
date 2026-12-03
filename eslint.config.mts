@@ -56,6 +56,12 @@ export default defineConfig(
 		},
 	},
 	{
+		files: ['src/settings.ts', 'src/settings.test.ts', 'src/ui/profile-modal.ts'],
+		rules: {
+			'@typescript-eslint/no-deprecated': 'off',
+		},
+	},
+	{
 		files: ['vitest.config.ts'],
 		rules: {
 			'obsidianmd/no-nodejs-modules': 'off',

@@ -1,7 +1,9 @@
 # OneLine
 
-Turn tag-prefixed, pipe-separated lines into filterable tables inside Obsidian,
-and insert new records with triggers like `;food`.
+**A distributed table for Obsidian.** Each row lives as a plain-text line inside
+a normal note. An `oneline` query block gathers matching rows across your vault
+and combines them into one filterable Markdown table. Add new rows with triggers
+like `;food`.
 
 **One line. One record.**
 
@@ -22,7 +24,9 @@ Most ways to record something in Obsidian push you toward one of two extremes:
 - Tag a line. It is fast to write and easy to find, but tags alone only give you
   a list of search results, not a table.
 
-OneLine is for the middle ground. Keep writing plain text, one record per line:
+OneLine is for the middle ground. Think of it as a distributed table: the rows
+can be spread across different notes, and the query block is the view. Keep
+writing plain text, one record per line:
 
 ```
 #food | 🍜Kolomee | 📍Kuching Cafe | 💰8 | ⭐⭐⭐⭐
@@ -52,6 +56,8 @@ table when you need one.
 ## Features
 
 - Write records as plain text. No frontmatter, properties, or database required.
+- Treat your vault as one distributed table: rows stay in their notes, and query
+  blocks assemble the view.
 - Use any kind of record: food, travel, haircuts, reading, workouts, and more.
 - Collect record lines from any Markdown file in your vault.
 - Define a table header per tag with emoji icons and as many custom columns as you need.
@@ -80,7 +86,11 @@ automated tests and manual testing.
 
 ### Community plugins
 
-Not published to the community catalog yet. Use one of the options below.
+1. Open **Settings → Community plugins**.
+2. Select **Browse**, search for **OneLine**, then install and enable it.
+
+You can also view the listing at
+[community.obsidian.md/plugins/oneline](https://community.obsidian.md/plugins/oneline).
 
 ### BRAT (beta)
 
@@ -425,8 +435,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 3. Commit, then tag with the exact version (no `v` prefix):
 
    ```bash
-   git tag 0.1.0
-   git push origin 0.1.0
+   git tag 0.1.1
+   git push origin 0.1.1
    ```
 
 4. The release workflow builds the plugin and creates a draft GitHub release with

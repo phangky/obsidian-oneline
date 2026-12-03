@@ -1,5 +1,7 @@
 import { App, Notice, PluginSettingTab, Setting } from 'obsidian';
+import type { SettingDefinitionItem } from 'obsidian';
 import type OneLinePlugin from './main';
+import { buildSettingDefinitions } from './settings-definitions';
 import { parseHeader } from './schema';
 import {
 	DEFAULT_SETTINGS,
@@ -34,7 +36,7 @@ import type {
 const SAVE_DEBOUNCE_MS = 500;
 
 export class OneLineSettingTab extends PluginSettingTab {
-	private readonly plugin: OneLinePlugin;
+	readonly plugin: OneLinePlugin;
 	private saveTimer: number | null = null;
 	private pending: OneLineSettings | null = null;
 	private issueContainer: HTMLElement | null = null;
@@ -52,6 +54,103 @@ export class OneLineSettingTab extends PluginSettingTab {
 			unsubscribe();
 			this.clearTimers();
 		});
+	}
+
+	getSettingDefinitions(): SettingDefinitionItem[] {
+		return buildSettingDefinitions(this);
+	}
+
+	getControlValue(key: string): unknown {
+		return (this.plugin.settings as unknown as Record<string, unknown>)[key];
+	}
+
+	async setControlValue(key: string, value: unknown): Promise<void> {
+		const next = { ...this.plugin.settings };
+		switch (key) {
+			case 'autoExpand':
+			case 'hideCellIcons':
+				if (typeof value !== 'boolean') {
+					return;
+				}
+				next[key] = value;
+				break;
+			case 'titleStyle':
+				if (!isTitleStyle(value)) {
+					return;
+				}
+				next.titleStyle = value;
+				break;
+			case 'headerStyle':
+				if (!isHeaderStyle(value)) {
+					return;
+				}
+				next.headerStyle = value;
+				break;
+			case 'sourceColumn':
+				if (!isSourceColumn(value)) {
+					return;
+				}
+				next.sourceColumn = value;
+				break;
+			case 'sourceLabel':
+				if (!isSourceLabel(value)) {
+					return;
+				}
+				next.sourceLabel = value;
+				break;
+			case 'sourceStyle':
+				if (!isSourceStyle(value)) {
+					return;
+				}
+				next.sourceStyle = value;
+				break;
+			case 'sourceHeader':
+				if (typeof value !== 'string') {
+					return;
+				}
+				next.sourceHeader = value;
+				break;
+			case 'prefix': {
+				if (typeof value !== 'string') {
+					return;
+				}
+				const candidate = firstGrapheme(value.trim());
+				if (validatePrefix(candidate, next.profiles)) {
+					return;
+				}
+				next.prefix = candidate;
+				break;
+			}
+			case 'scanMode':
+				if (!isScopeMode(value)) {
+					return;
+				}
+				next.scanMode = value;
+				break;
+			case 'rowsPerPage': {
+				const parsed =
+					typeof value === 'number'
+						? value
+						: Number.parseInt(String(value), 10);
+				if (!Number.isFinite(parsed)) {
+					return;
+				}
+				next.rowsPerPage = clampRowsPerPage(parsed);
+				break;
+			}
+			default:
+				return;
+		}
+		await this.persist(next);
+		if (
+			key === 'titleStyle' ||
+			key === 'headerStyle' ||
+			key === 'sourceColumn' ||
+			key === 'sourceLabel' ||
+			key === 'scanMode'
+		) {
+			this.refreshAfterChange();
+		}
 	}
 
 	display(): void {
@@ -108,13 +207,16 @@ export class OneLineSettingTab extends PluginSettingTab {
 							return;
 						}
 						this.scheduleSave({ titleStyle: value });
-						this.renderTitlePreview(value);
+						this.renderTitlePreview(this.titlePreviewEl, value);
 					});
 			});
 		this.titlePreviewEl = containerEl.createDiv({
 			cls: 'oneline-title-preview',
 		});
-		this.renderTitlePreview(this.plugin.settings.titleStyle);
+		this.renderTitlePreview(
+			this.titlePreviewEl,
+			this.plugin.settings.titleStyle,
+		);
 
 		new Setting(containerEl)
 			.setName(t('settings.headerStyle.name'))
@@ -131,13 +233,16 @@ export class OneLineSettingTab extends PluginSettingTab {
 							return;
 						}
 						this.scheduleSave({ headerStyle: value });
-						this.renderHeaderPreview(value);
+						this.renderHeaderPreview(this.headerPreviewEl, value);
 					});
 			});
 		this.headerPreviewEl = containerEl.createDiv({
 			cls: 'oneline-header-preview',
 		});
-		this.renderHeaderPreview(this.plugin.settings.headerStyle);
+		this.renderHeaderPreview(
+			this.headerPreviewEl,
+			this.plugin.settings.headerStyle,
+		);
 
 		new Setting(containerEl)
 			.setName(t('settings.rows.name'))
@@ -224,28 +329,67 @@ export class OneLineSettingTab extends PluginSettingTab {
 			});
 
 		if (this.plugin.settings.scanMode !== 'all') {
-			new Setting(containerEl)
-				.setName(t('settings.scope.folders'))
-				.setDesc(t('settings.scope.help'))
-				.addButton((button) => {
-					button
-						.setButtonText(t('settings.scope.addFolder'))
-						.onClick(() => {
-							this.openFolderPicker();
-						});
-				});
-			this.renderFolderList(containerEl);
-			if (
-				this.plugin.settings.scanMode === 'include' &&
-				this.plugin.settings.scopeFolders.length === 0
-			) {
-				containerEl.createDiv({
-					cls: 'oneline-error',
-					text: t('settings.scope.emptyInclude'),
-				});
-			}
+			this.renderFolderSettings(containerEl);
 		}
 
+		this.renderRebuildSettings(containerEl, false);
+	}
+
+	profileSummary(profile: TagProfile): string {
+		const header = profile.header.trim();
+		const parsed = header.length > 0 ? parseHeader(profile.header) : null;
+		const summary =
+			header.length === 0
+				? t('settings.profiles.noHeader')
+				: parsed?.schema
+					? t('settings.profiles.columns', {
+							count: parsed.schema.columns.length,
+						})
+					: t('settings.profiles.invalidHeader');
+		const trigger = profile.trigger
+			? `${this.plugin.settings.prefix}${profile.trigger}`
+			: t('settings.profiles.noTrigger');
+		return `${trigger} · ${summary}`;
+	}
+
+	openProfile(profile: TagProfile | null): void {
+		void this.openProfileModal(profile);
+	}
+
+	deleteProfile(index: number): void {
+		const profile = this.plugin.settings.profiles[index];
+		if (profile) {
+			void this.removeProfile(profile);
+		}
+	}
+
+	renderFolderSettings(containerEl: HTMLElement): void {
+		new Setting(containerEl)
+			.setName(t('settings.scope.folders'))
+			.setDesc(t('settings.scope.help'))
+			.addButton((button) => {
+				button
+					.setButtonText(t('settings.scope.addFolder'))
+					.onClick(() => {
+						this.openFolderPicker();
+					});
+			});
+		this.renderFolderList(containerEl);
+		if (
+			this.plugin.settings.scanMode === 'include' &&
+			this.plugin.settings.scopeFolders.length === 0
+		) {
+			containerEl.createDiv({
+				cls: 'oneline-error',
+				text: t('settings.scope.emptyInclude'),
+			});
+		}
+	}
+
+	renderRebuildSettings(containerEl: HTMLElement, clear: boolean): void {
+		if (clear) {
+			containerEl.empty();
+		}
 		new Setting(containerEl)
 			.setName(t('settings.rebuild.name'))
 			.setDesc(t('settings.rebuild.desc'))
@@ -314,21 +458,9 @@ export class OneLineSettingTab extends PluginSettingTab {
 
 		for (const profile of profiles) {
 			const header = profile.header.trim();
-			const parsed = header.length > 0 ? parseHeader(profile.header) : null;
-			const summary =
-				header.length === 0
-					? t('settings.profiles.noHeader')
-					: parsed?.schema
-						? t('settings.profiles.columns', {
-								count: parsed.schema.columns.length,
-							})
-						: t('settings.profiles.invalidHeader');
-			const trigger = profile.trigger
-				? `${this.plugin.settings.prefix}${profile.trigger}`
-				: t('settings.profiles.noTrigger');
 			const setting = new Setting(containerEl)
 				.setName(`#${profile.tag}`)
-				.setDesc(`${trigger} · ${summary}`)
+				.setDesc(this.profileSummary(profile))
 				.addButton((button) => {
 					button.setButtonText(t('settings.profiles.edit')).onClick(() => {
 						void this.openProfileModal(profile);
@@ -373,7 +505,7 @@ export class OneLineSettingTab extends PluginSettingTab {
 			profiles.push(next);
 		}
 		await this.persist({ ...this.plugin.settings, profiles });
-		this.display();
+		this.refreshAfterChange();
 	}
 
 	private async confirmDelete(profile: TagProfile): Promise<void> {
@@ -389,7 +521,7 @@ export class OneLineSettingTab extends PluginSettingTab {
 			(candidate) => candidate.id !== profile.id,
 		);
 		await this.persist({ ...this.plugin.settings, profiles });
-		this.display();
+		this.refreshAfterChange();
 	}
 
 	private async rebuild(): Promise<void> {
@@ -434,6 +566,15 @@ export class OneLineSettingTab extends PluginSettingTab {
 		this.refreshIssues();
 	}
 
+	private refreshAfterChange(): void {
+		const update = (this as unknown as { update?: () => void }).update;
+		if (typeof update === 'function') {
+			update.call(this);
+		} else {
+			this.display();
+		}
+	}
+
 	private clearTimers(): void {
 		if (this.saveTimer !== null) {
 			window.clearTimeout(this.saveTimer);
@@ -458,8 +599,7 @@ export class OneLineSettingTab extends PluginSettingTab {
 		this.prefixErrorEl.toggleClass('is-hidden', message === null);
 	}
 
-	private renderTitlePreview(style: TitleStyle): void {
-		const preview = this.titlePreviewEl;
+	renderTitlePreview(preview: HTMLElement | null, style: TitleStyle): void {
 		if (!preview) {
 			return;
 		}
@@ -505,8 +645,7 @@ export class OneLineSettingTab extends PluginSettingTab {
 		renderTableTitle(preview, query, schema, style);
 	}
 
-	private renderHeaderPreview(style: HeaderStyle): void {
-		const preview = this.headerPreviewEl;
+	renderHeaderPreview(preview: HTMLElement | null, style: HeaderStyle): void {
 		if (!preview) {
 			return;
 		}
@@ -537,7 +676,7 @@ export class OneLineSettingTab extends PluginSettingTab {
 	private async setScopeMode(mode: ScopeMode): Promise<void> {
 		await this.flushSave();
 		await this.persist({ ...this.plugin.settings, scanMode: mode });
-		this.display();
+		this.refreshAfterChange();
 	}
 
 	private renderSourceSettings(containerEl: HTMLElement): void {
@@ -618,13 +757,13 @@ export class OneLineSettingTab extends PluginSettingTab {
 	private async setSourceColumn(value: SourceColumn): Promise<void> {
 		await this.flushSave();
 		await this.persist({ ...this.plugin.settings, sourceColumn: value });
-		this.display();
+		this.refreshAfterChange();
 	}
 
 	private async setSourceLabel(value: SourceLabel): Promise<void> {
 		await this.flushSave();
 		await this.persist({ ...this.plugin.settings, sourceLabel: value });
-		this.display();
+		this.refreshAfterChange();
 	}
 
 	private openFolderPicker(): void {
@@ -643,7 +782,7 @@ export class OneLineSettingTab extends PluginSettingTab {
 			folders.push(path);
 		}
 		await this.persist({ ...this.plugin.settings, scopeFolders: folders });
-		this.display();
+		this.refreshAfterChange();
 	}
 
 	private async removeFolder(path: string): Promise<void> {
@@ -652,7 +791,7 @@ export class OneLineSettingTab extends PluginSettingTab {
 			(folder) => folder.toLowerCase() !== path.toLowerCase(),
 		);
 		await this.persist({ ...this.plugin.settings, scopeFolders: folders });
-		this.display();
+		this.refreshAfterChange();
 	}
 
 	private renderFolderList(containerEl: HTMLElement): void {
@@ -675,7 +814,7 @@ export class OneLineSettingTab extends PluginSettingTab {
 		}
 	}
 
-	private renderSchemaIssues(containerEl: HTMLElement): void {
+	renderSchemaIssues(containerEl: HTMLElement): void {
 		containerEl.empty();
 		const issues = this.plugin.indexer.getSchemaIssues();
 		if (issues.length === 0) {

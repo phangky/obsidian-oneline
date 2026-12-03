@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-03
+
+### Added
+
+- Declarative settings definitions so OneLine settings appear in Obsidian's
+  settings search on Obsidian 1.13 or later.
+
+### Changed
+
+- README now presents OneLine as a distributed table whose rows live in notes
+  and are assembled by `oneline` query blocks.
+- README installation now covers the community plugin directory.
+
+### Fixed
+
+- Cleaned up test utility warnings reported during community review.
+
+## [0.1.0] - 2026-12-02
+
 ### Added
 
 - Initial 0.1.0 feature set:
@@ -29,4 +48,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Local-only indexing with automatic refresh.
   - English, Simplified Chinese, and Traditional Chinese interface.
 
-[Unreleased]: https://github.com/phangky/obsidian-oneline/commits/main
+[Unreleased]: https://github.com/phangky/obsidian-oneline/compare/0.1.1...main
+[0.1.1]: https://github.com/phangky/obsidian-oneline/compare/0.1.0...0.1.1
+[0.1.0]: https://github.com/phangky/obsidian-oneline/releases/tag/0.1.0

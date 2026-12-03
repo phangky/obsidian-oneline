@@ -97,6 +97,53 @@ describe('settings save ordering', () => {
 	});
 });
 
+describe('declarative settings', () => {
+	it('exposes groups, list, and searchable controls', () => {
+		const { tab } = createHarness();
+		const definitions = tab.getSettingDefinitions();
+		const serialized = JSON.stringify(definitions);
+
+		expect(
+			definitions.some(
+				(definition) => 'type' in definition && definition.type === 'list',
+			),
+		).toBe(true);
+		expect(serialized).toContain('Tag profiles');
+		expect(serialized).toContain('"key":"titleStyle"');
+		expect(serialized).toContain('"key":"scanMode"');
+	});
+
+	it('reads and writes settings through control values', async () => {
+		const { tab, plugin } = createHarness();
+
+		expect(tab.getControlValue('titleStyle')).toBe('chips');
+		await tab.setControlValue('titleStyle', 'inline');
+		expect(plugin.settings.titleStyle).toBe('inline');
+
+		await tab.setControlValue('rowsPerPage', '50');
+		expect(plugin.settings.rowsPerPage).toBe(50);
+
+		await tab.setControlValue('prefix', '::');
+		expect(plugin.settings.prefix).toBe(':');
+
+		await tab.setControlValue('rowsPerPage', '999');
+		expect(plugin.settings.rowsPerPage).toBe(200);
+	});
+
+	it('ignores invalid control values', async () => {
+		const { tab, plugin } = createHarness();
+		const before = { ...plugin.settings };
+
+		await tab.setControlValue('titleStyle', 'unknown');
+		await tab.setControlValue('rowsPerPage', 'not-a-number');
+		await tab.setControlValue('prefix', '#');
+
+		expect(plugin.settings.titleStyle).toBe(before.titleStyle);
+		expect(plugin.settings.rowsPerPage).toBe(before.rowsPerPage);
+		expect(plugin.settings.prefix).toBe(before.prefix);
+	});
+});
+
 describe('settings UI', () => {
 	it('renders groups, profiles, and display settings', () => {
 		const { tab, plugin } = createHarness(false);

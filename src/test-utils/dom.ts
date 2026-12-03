@@ -8,6 +8,17 @@ interface ElementOptions {
 	title?: string;
 }
 
+interface ElementCreator {
+	createEl(tag: string, options?: ElementOptions): HTMLElement;
+}
+
+export function createHtmlElement(tag: string): HTMLElement {
+	return document.createElementNS(
+		'http://www.w3.org/1999/xhtml',
+		tag,
+	) as HTMLElement;
+}
+
 let installed = false;
 
 export function installObsidianDom(): void {
@@ -64,11 +75,10 @@ export function installObsidianDom(): void {
 		tag: string,
 		options: ElementOptions = {},
 	) {
-		const element = document.createElement(tag);
+		const element = createHtmlElement(tag);
 		if (options.cls) {
-			const classes = Array.isArray(options.cls)
-				? options.cls
-				: [options.cls];
+			const classes =
+				typeof options.cls === 'string' ? [options.cls] : options.cls;
 			for (const value of classes) {
 				for (const cls of value.split(/\s+/)) {
 					if (cls.length > 0) {
@@ -91,8 +101,8 @@ export function installObsidianDom(): void {
 		if (options.value !== undefined && 'value' in element) {
 			(element as HTMLInputElement).value = options.value;
 		}
-		if (options.href !== undefined && element instanceof HTMLAnchorElement) {
-			element.href = options.href;
+		if (options.href !== undefined && element.tagName === 'A') {
+			(element as HTMLAnchorElement).href = options.href;
 		}
 		if (options.title !== undefined) {
 			element.title = options.title;
@@ -104,13 +114,13 @@ export function installObsidianDom(): void {
 		this: HTMLElement,
 		options: ElementOptions = {},
 	) {
-		return (this as unknown as { createEl: Function }).createEl('div', options);
+		return (this as unknown as ElementCreator).createEl('div', options);
 	};
 	proto.createSpan = function (
 		this: HTMLElement,
 		options: ElementOptions = {},
 	) {
-		return (this as unknown as { createEl: Function }).createEl('span', options);
+		return (this as unknown as ElementCreator).createEl('span', options);
 	};
 
 	if (typeof Range !== 'undefined') {
@@ -125,12 +135,13 @@ export function installObsidianDom(): void {
 			left: 0,
 			toJSON: () => ({}),
 		};
+		const rects: DOMRect[] = [];
 		const rectList = {
 			length: 0,
 			item: () => null,
-			[Symbol.iterator]: function* () {},
+			[Symbol.iterator]: () => rects[Symbol.iterator](),
 		};
-		Range.prototype.getClientRects = () => rectList as unknown as DOMRectList;
+		Range.prototype.getClientRects = () => rectList;
 		Range.prototype.getBoundingClientRect = () => rect as unknown as DOMRect;
 	}
 }
