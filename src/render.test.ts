@@ -92,6 +92,17 @@ async function renderBlock(
 	return { ...harness, container, block };
 }
 
+function setTableSearch(container: HTMLElement, value: string): void {
+	const input = container.querySelector<HTMLInputElement>(
+		'.oneline-table-search',
+	);
+	if (!input) {
+		throw new Error('table search input not found');
+	}
+	input.value = value;
+	input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
 beforeEach(() => {
 	installObsidianDom();
 	document.body.empty();
@@ -311,6 +322,45 @@ describe('OneLineBlock rendering', () => {
 				container.querySelector<HTMLAnchorElement>('.oneline-source-link')
 					?.dataset.line,
 			).toBe('1');
+		});
+		block.onunload();
+	});
+
+	it('filters the current results and resets pagination', async () => {
+		const { container, block } = await renderBlock('#food per-page:1');
+		const next = [
+			...container.querySelectorAll<HTMLButtonElement>('button'),
+		].find((button) => button.textContent === 'Next');
+		next?.click();
+		await vi.waitFor(() => {
+			expect(container.textContent).toContain('Page 2 / 3');
+		});
+
+		setTableSearch(container, 'Kuching');
+		await vi.waitFor(() => {
+			expect(container.textContent).toContain('Page 1 / 2');
+			expect(container.querySelectorAll('tbody tr')).toHaveLength(1);
+			expect(container.querySelector('tbody tr')?.textContent).toContain(
+				'Kuching',
+			);
+		});
+		block.onunload();
+	});
+
+	it('shows a search empty state and restores the table when cleared', async () => {
+		const { container, block } = await renderBlock('#food');
+		setTableSearch(container, 'does-not-exist');
+		await vi.waitFor(() => {
+			expect(container.textContent).toContain(
+				'No matching rows in this table.',
+			);
+			expect(container.querySelector('.oneline-table')).toBeNull();
+			expect(container.querySelector('.oneline-table-search')).not.toBeNull();
+		});
+
+		setTableSearch(container, '');
+		await vi.waitFor(() => {
+			expect(container.querySelectorAll('tbody tr')).toHaveLength(3);
 		});
 		block.onunload();
 	});

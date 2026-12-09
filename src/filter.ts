@@ -16,6 +16,25 @@ export function filterRecords(
 	);
 }
 
+export function filterRecordsByText(
+	records: readonly OneLineRecord[],
+	search: string,
+): OneLineRecord[] {
+	const terms = search
+		.trim()
+		.toLowerCase()
+		.split(/\s+/)
+		.filter((term) => term.length > 0);
+	if (terms.length === 0) {
+		return [...records];
+	}
+	return records.filter((record) =>
+		terms.every((term) =>
+			record.cells.some((cell) => cell.toLowerCase().includes(term)),
+		),
+	);
+}
+
 function recordMatchesConditions(
 	record: OneLineRecord,
 	conditions: readonly QueryCondition[],

@@ -96,6 +96,17 @@
 	margin: 0;
 }
 
+.oneline-table-toolbar {
+	display: flex;
+	justify-content: flex-end;
+	margin: 0.25em 0 0.5em;
+}
+
+.oneline-table-search {
+	font-size: var(--font-ui-small);
+	width: min(20em, 100%);
+}
+
 .oneline-scroll {
 	overflow-x: auto;
 	-webkit-overflow-scrolling: touch;
@@ -361,6 +372,10 @@
 
 	.oneline-pagination {
 		justify-content: space-between;
+	}
+
+	.oneline-table-search {
+		width: 100%;
 	}
 
 	.oneline-page-button {

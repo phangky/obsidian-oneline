@@ -1,6 +1,6 @@
 import { MarkdownRenderer, MarkdownRenderChild } from 'obsidian';
 import type OneLinePlugin from './main';
-import { filterRecords } from './filter';
+import { filterRecords, filterRecordsByText } from './filter';
 import { t } from './i18n';
 import { paginate } from './pagination';
 import type { PageSlice } from './pagination';
@@ -12,6 +12,7 @@ import type {
 	OneLineIssue,
 	OneLineQuery,
 	OneLineRecord,
+	TagSchema,
 } from './types';
 
 const MAX_WARNINGS = 5;
@@ -20,6 +21,12 @@ export class OneLineBlock extends MarkdownRenderChild {
 	private readonly plugin: OneLinePlugin;
 	private readonly source: string;
 	private currentPage = 0;
+	private currentQuery: OneLineQuery | null = null;
+	private currentSchema: TagSchema | null = null;
+	private queryRecords: OneLineRecord[] = [];
+	private resultsEl: HTMLElement | null = null;
+	private tableSearch = '';
+	private searchTimer: number | null = null;
 	private unsubscribe: (() => void) | null = null;
 	private contentComponent: MarkdownRenderChild | null = null;
 	private renderGeneration = 0;
@@ -44,14 +51,20 @@ export class OneLineBlock extends MarkdownRenderChild {
 	onunload(): void {
 		this.unsubscribe?.();
 		this.unsubscribe = null;
+		this.clearSearchTimer();
 		this.renderGeneration += 1;
 		this.cleanupContent();
 	}
 
 	private async render(): Promise<void> {
-		const generation = ++this.renderGeneration;
+		this.clearSearchTimer();
 		this.cleanupContent();
 		this.containerEl.empty();
+		this.renderGeneration += 1;
+		this.currentQuery = null;
+		this.currentSchema = null;
+		this.queryRecords = [];
+		this.resultsEl = null;
 
 		const schemas = this.plugin.indexer.getSchemas();
 		const parsed = parseQuery(
@@ -82,8 +95,9 @@ export class OneLineBlock extends MarkdownRenderChild {
 
 		const records = this.plugin.indexer.getIndex().getRecords(query.tag);
 		const filtered = filterRecords(records, query);
-		const page = paginate(filtered, query.perPage, this.currentPage);
-		this.currentPage = page.page;
+		this.queryRecords = filtered;
+		this.currentQuery = query;
+		this.currentSchema = schema;
 
 		this.renderIssues(this.collectIssues(parsed.issues, query));
 
@@ -96,12 +110,74 @@ export class OneLineBlock extends MarkdownRenderChild {
 			return;
 		}
 
-		this.contentComponent = this.addChild(
-			new MarkdownRenderChild(this.containerEl),
-		);
+		this.renderSearchToolbar();
+		this.resultsEl = this.containerEl.createDiv({ cls: 'oneline-results' });
+		await this.renderResults();
+	}
+
+	private renderSearchToolbar(): void {
+		const toolbar = this.containerEl.createDiv({
+			cls: 'oneline-table-toolbar',
+		});
+		const input = toolbar.createEl('input', {
+			cls: 'oneline-table-search',
+			attr: {
+				type: 'search',
+				placeholder: t('table.searchPlaceholder'),
+				'aria-label': t('table.searchPlaceholder'),
+			},
+		});
+		input.value = this.tableSearch;
+		input.spellcheck = false;
+		input.addEventListener('input', () => {
+			this.tableSearch = input.value;
+			this.currentPage = 0;
+			this.scheduleSearchRender();
+		});
+	}
+
+	private scheduleSearchRender(): void {
+		this.clearSearchTimer();
+		this.searchTimer = window.setTimeout(() => {
+			this.searchTimer = null;
+			void this.renderResults();
+		}, 150);
+	}
+
+	private clearSearchTimer(): void {
+		if (this.searchTimer !== null) {
+			window.clearTimeout(this.searchTimer);
+			this.searchTimer = null;
+		}
+	}
+
+	private async renderResults(): Promise<void> {
+		const query = this.currentQuery;
+		const schema = this.currentSchema;
+		const resultsEl = this.resultsEl;
+		if (!query || !schema || !resultsEl) {
+			return;
+		}
+		const generation = ++this.renderGeneration;
+		this.cleanupContent();
+		resultsEl.empty();
+
+		const filtered = filterRecordsByText(this.queryRecords, this.tableSearch);
+		const page = paginate(filtered, query.perPage, this.currentPage);
+		this.currentPage = page.page;
+
+		if (filtered.length === 0) {
+			resultsEl.createDiv({
+				cls: 'oneline-empty',
+				text: t('table.searchEmpty'),
+			});
+			return;
+		}
+
+		this.contentComponent = this.addChild(new MarkdownRenderChild(resultsEl));
 		const contentComponent = this.contentComponent;
 
-		const scroll = this.containerEl.createDiv({ cls: 'oneline-scroll' });
+		const scroll = resultsEl.createDiv({ cls: 'oneline-scroll' });
 		const table = scroll.createEl('table', {
 			cls: `oneline-table oneline-table--${this.plugin.settings.headerStyle}`,
 		});
@@ -166,7 +242,7 @@ export class OneLineBlock extends MarkdownRenderChild {
 			}
 		}
 
-		this.renderPagination(page);
+		this.renderPagination(resultsEl, page);
 	}
 
 	private createSourceCell(
@@ -224,11 +300,14 @@ export class OneLineBlock extends MarkdownRenderChild {
 		this.containerEl.createDiv({ cls: 'oneline-empty', text: message });
 	}
 
-	private renderPagination(page: PageSlice<OneLineRecord>): void {
+	private renderPagination(
+		containerEl: HTMLElement,
+		page: PageSlice<OneLineRecord>,
+	): void {
 		if (page.pageCount <= 1) {
 			return;
 		}
-		const bar = this.containerEl.createDiv({ cls: 'oneline-pagination' });
+		const bar = containerEl.createDiv({ cls: 'oneline-pagination' });
 		const previous = bar.createEl('button', {
 			cls: 'oneline-page-button',
 			text: t('pagination.previous'),
@@ -238,8 +317,9 @@ export class OneLineBlock extends MarkdownRenderChild {
 			if (this.currentPage <= 0) {
 				return;
 			}
+			this.clearSearchTimer();
 			this.currentPage -= 1;
-			void this.render();
+			void this.renderResults();
 		});
 
 		bar.createSpan({
@@ -259,8 +339,9 @@ export class OneLineBlock extends MarkdownRenderChild {
 			if (this.currentPage >= page.pageCount - 1) {
 				return;
 			}
+			this.clearSearchTimer();
 			this.currentPage += 1;
-			void this.render();
+			void this.renderResults();
 		});
 	}
 

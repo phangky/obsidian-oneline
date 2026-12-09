@@ -54,6 +54,7 @@ OneLine 走中間路線：把它想成一張分散式表格，列可以分散在
 - 用「圖示 + 欄名」自訂表頭，欄名和欄位數量都由你決定。
 - 用 `;food` 這樣的編輯器觸發詞快速插入紀錄。
 - 用類似 Obsidian 搜尋的簡單語法篩選。
+- 在目前表格內搜尋，不改變 query 結果。
 - 長查詢可以拆成多行，繼續使用現有的 AND/OR 規則。
 - 輸入 `@` 可列出並篩選目前 tag 的欄名。
 - 用 `:left`、`:center`、`:right` 設定欄位對齊。
@@ -387,8 +388,8 @@ npm test
 3. 提交後建立與版本完全一致的 tag（不要 `v` 前綴）：
 
    ```bash
-   git tag 0.1.1
-   git push origin 0.1.1
+   git tag 0.2.0
+   git push origin 0.2.0
    ```
 
 4. release workflow 會自動建置，並建立一個 draft release，附上

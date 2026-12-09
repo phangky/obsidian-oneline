@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-09
+
+### Added
+
+- Search the current table results without changing the `oneline` query or
+  scanning the vault again. Search is case-insensitive, supports multiple AND
+  terms, resets pagination, and restores the full query result when cleared.
+
 ## [0.1.1] - 2026-12-03
 
 ### Added
@@ -48,6 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Local-only indexing with automatic refresh.
   - English, Simplified Chinese, and Traditional Chinese interface.
 
-[Unreleased]: https://github.com/phangky/obsidian-oneline/compare/0.1.1...main
+[Unreleased]: https://github.com/phangky/obsidian-oneline/compare/0.2.0...main
+[0.2.0]: https://github.com/phangky/obsidian-oneline/compare/0.1.1...0.2.0
 [0.1.1]: https://github.com/phangky/obsidian-oneline/compare/0.1.0...0.1.1
 [0.1.0]: https://github.com/phangky/obsidian-oneline/releases/tag/0.1.0

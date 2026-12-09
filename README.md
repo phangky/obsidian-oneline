@@ -63,6 +63,7 @@ table when you need one.
 - Define a table header per tag with emoji icons and as many custom columns as you need.
 - Insert new records with editor triggers such as `;food`.
 - Filter with a small, Obsidian-like query syntax.
+- Search the current table without changing the query result.
 - Split long queries across multiple lines with the same AND/OR rules.
 - Suggest column names with `@` while writing a query.
 - Align columns with `:left`, `:center`, or `:right`.
@@ -435,8 +436,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 3. Commit, then tag with the exact version (no `v` prefix):
 
    ```bash
-   git tag 0.1.1
-   git push origin 0.1.1
+   git tag 0.2.0
+   git push origin 0.2.0
    ```
 
 4. The release workflow builds the plugin and creates a draft GitHub release with

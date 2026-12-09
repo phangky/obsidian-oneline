@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterRecords } from './filter';
+import { filterRecords, filterRecordsByText } from './filter';
 import type {
 	OneLineQuery,
 	OneLineRecord,
@@ -170,5 +170,48 @@ describe('filterRecords', () => {
 		expect(
 			paths(filterRecords(sparse, query([column(1, 'Kuching')]))),
 		).toEqual([]);
+	});
+});
+
+describe('filterRecordsByText', () => {
+	it('returns all records for an empty search', () => {
+		expect(paths(filterRecordsByText(records, '   '))).toEqual([
+			'r1.md',
+			'r2.md',
+			'r3.md',
+			'r4.md',
+		]);
+	});
+
+	it('matches case-insensitively across cells', () => {
+		expect(paths(filterRecordsByText(records, 'kuching'))).toEqual([
+			'r1.md',
+			'r2.md',
+			'r4.md',
+		]);
+	});
+
+	it('ANDs multiple whitespace-separated terms', () => {
+		expect(paths(filterRecordsByText(records, 'Kuching Laksa'))).toEqual([
+			'r2.md',
+		]);
+	});
+
+	it('does not search the tag or source path', () => {
+		expect(paths(filterRecordsByText(records, 'food'))).toEqual([]);
+		expect(paths(filterRecordsByText(records, 'r1.md'))).toEqual([]);
+	});
+
+	it('does not match missing cells', () => {
+		const sparse: OneLineRecord[] = [
+			{
+				sourcePath: 'sparse.md',
+				line: 1,
+				tag: 'food',
+				cells: [],
+				raw: '',
+			},
+		];
+		expect(paths(filterRecordsByText(sparse, 'Kuching'))).toEqual([]);
 	});
 });
