@@ -1,6 +1,6 @@
 {
 	"name": "obsidian-oneline",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"description": "Build distributed tables from tag-prefixed lines across your notes in Obsidian.",
 	"main": "main.js",
 	"type": "module",

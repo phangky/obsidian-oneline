@@ -347,6 +347,34 @@ describe('OneLineBlock rendering', () => {
 		block.onunload();
 	});
 
+	it('clears the table search with the clear button', async () => {
+		const { container, block } = await renderBlock('#food');
+		const input = container.querySelector<HTMLInputElement>(
+			'.oneline-table-search',
+		);
+		const clear = container.querySelector<HTMLButtonElement>(
+			'.oneline-table-search-clear',
+		);
+		if (!input || !clear) {
+			throw new Error('table search controls not found');
+		}
+		expect(clear.hidden).toBe(true);
+
+		setTableSearch(container, 'Kuching');
+		await vi.waitFor(() => {
+			expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
+			expect(clear.hidden).toBe(false);
+		});
+
+		clear.click();
+		await vi.waitFor(() => {
+			expect(input.value).toBe('');
+			expect(clear.hidden).toBe(true);
+			expect(container.querySelectorAll('tbody tr')).toHaveLength(3);
+		});
+		block.onunload();
+	});
+
 	it('shows a search empty state and restores the table when cleared', async () => {
 		const { container, block } = await renderBlock('#food');
 		setTableSearch(container, 'does-not-exist');

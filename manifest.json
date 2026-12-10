@@ -1,7 +1,7 @@
 {
 	"id": "oneline",
 	"name": "OneLine",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"minAppVersion": "1.8.7",
 	"description": "Build distributed tables from tag-prefixed lines across your notes.",
 	"author": "phangky",

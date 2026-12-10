@@ -416,8 +416,8 @@ npm test
 3. 提交後建立與版本完全一致的 tag（不要 `v` 前綴）：
 
    ```bash
-   git tag 0.2.0
-   git push origin 0.2.0
+   git tag 0.2.1
+   git push origin 0.2.1
    ```
 
 4. release workflow 會自動建置，並建立一個 draft release，附上

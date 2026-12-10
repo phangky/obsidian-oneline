@@ -466,8 +466,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 3. Commit, then tag with the exact version (no `v` prefix):
 
    ```bash
-   git tag 0.2.0
-   git push origin 0.2.0
+   git tag 0.2.1
+   git push origin 0.2.1
    ```
 
 4. The release workflow builds the plugin and creates a draft GitHub release with

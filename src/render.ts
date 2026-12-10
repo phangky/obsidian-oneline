@@ -119,20 +119,46 @@ export class OneLineBlock extends MarkdownRenderChild {
 		const toolbar = this.containerEl.createDiv({
 			cls: 'oneline-table-toolbar',
 		});
-		const input = toolbar.createEl('input', {
+		const wrapper = toolbar.createDiv({
+			cls: 'oneline-table-search-wrap',
+		});
+		const input = wrapper.createEl('input', {
 			cls: 'oneline-table-search',
 			attr: {
-				type: 'search',
+				type: 'text',
 				placeholder: t('table.searchPlaceholder'),
 				'aria-label': t('table.searchPlaceholder'),
 			},
 		});
+		const clear = wrapper.createEl('button', {
+			cls: 'oneline-table-search-clear',
+			text: '×',
+			attr: {
+				type: 'button',
+				'aria-label': t('table.clearSearch'),
+				title: t('table.clearSearch'),
+			},
+		});
 		input.value = this.tableSearch;
 		input.spellcheck = false;
+		clear.hidden = input.value.length === 0;
+		const updateClear = (): void => {
+			clear.hidden = input.value.length === 0;
+		};
 		input.addEventListener('input', () => {
 			this.tableSearch = input.value;
 			this.currentPage = 0;
+			updateClear();
 			this.scheduleSearchRender();
+		});
+		clear.addEventListener('click', () => {
+			input.value = '';
+			this.tableSearch = '';
+			this.currentPage = 0;
+			updateClear();
+			this.clearSearchTimer();
+			void this.renderResults();
+			input.focus();
 		});
 	}
 
