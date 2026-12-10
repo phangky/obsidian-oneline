@@ -3,7 +3,7 @@
 **A distributed table for Obsidian.** Each row lives as a plain-text line inside
 a normal note. An `oneline` query block gathers matching rows across your vault
 and combines them into one filterable Markdown table. Add new rows with triggers
-like `;food`.
+like `;trip`.
 
 **One line. One record.**
 
@@ -13,39 +13,50 @@ like `;food`.
 [![License](https://img.shields.io/github/license/phangky/obsidian-oneline?style=flat-square)](LICENSE)
 [![Obsidian](https://img.shields.io/badge/Obsidian-1.8.7%2B-7C3AED?style=flat-square)](https://obsidian.md)
 
-![OneLine table](assets/screenshots/table-en.png)
+![OneLine distributed table](assets/screenshots/distributed-diagram.png)
 
-## Why OneLine?
+## How a distributed table works
 
-Most ways to record something in Obsidian push you toward one of two extremes:
+OneLine does not move rows into a central note or a database. Each row stays in
+the note where you write it.
 
-- Fill in frontmatter or properties for every entry. It is structured, but slow
-  when you just want to jot something down.
-- Tag a line. It is fast to write and easy to find, but tags alone only give you
-  a list of search results, not a table.
+For example, these three notes each contain trip rows:
 
-OneLine is for the middle ground. Think of it as a distributed table: the rows
-can be spread across different notes, and the query block is the view. Keep
-writing plain text, one record per line:
+**`Trips/Hong Kong Trip.md`**
 
-```
-#food | 🍜Kolomee | 📍Kuching Cafe | 💰8 | ⭐⭐⭐⭐
+```markdown
+#trip | 🌍Hong Kong | 📅2025-11-18 | 💰... | ⭐⭐⭐⭐
 ```
 
-When you want to browse, add a small query block:
+**`Trips/Las Vegas Trip.md`**
 
-````
+```markdown
+#trip | 🌍Las Vegas | 📅2026-01-20 | 💰... | ⭐⭐⭐
+```
+
+**`Daily/2026-12-01.md`**
+
+```markdown
+#trip | 🌍Kuching | 📅2026-12-01 | 💰... | ⭐⭐⭐⭐⭐
+#trip | 🌍Serian | 📅2026-12-01 | 💰... | ⭐⭐⭐⭐
+```
+
+A note can contain one row or many. To view them together, put only a query in a
+dashboard note:
+
+````markdown
 ```oneline
-#food
+#trip
 ```
 ````
 
-To add a new record, type a trigger such as `;food` and OneLine inserts the line
-for you.
+OneLine gathers matching rows from all notes and renders one table. By default,
+the Source column shows where each row came from; select it to jump back to the
+original line. Editing a source note updates the table.
 
-That is it. No frontmatter to maintain, no fields to fill in for every note, and
-no database. The line stays readable as plain text, and the same lines become a
-table when you need one.
+No frontmatter to maintain, no fields to fill in for every note, and no database.
+The line stays readable as plain text, and the same lines become a table when you
+need one.
 
 | Approach | Writing | Browsing |
 |---|---|---|
@@ -58,10 +69,10 @@ table when you need one.
 - Write records as plain text. No frontmatter, properties, or database required.
 - Treat your vault as one distributed table: rows stay in their notes, and query
   blocks assemble the view.
-- Use any kind of record: food, travel, haircuts, reading, workouts, and more.
+- Use any kind of record: trips, reading, workouts, and more.
 - Collect record lines from any Markdown file in your vault.
 - Define a table header per tag with emoji icons and as many custom columns as you need.
-- Insert new records with editor triggers such as `;food`.
+- Insert new records with editor triggers such as `;trip`.
 - Filter with a small, Obsidian-like query syntax.
 - Search the current table without changing the query result.
 - Split long queries across multiple lines with the same AND/OR rules.
@@ -113,52 +124,71 @@ You can also view the listing at
 
 Open **Settings → OneLine → Tag profiles** and add a profile:
 
-- **Tag**: `food`
-- **Table header**: `🍜Dish | 📍Place | 💰Price(RM):right | ⭐Rating`
-- **Trigger**: `food`
-- **Insert template**: `🍜${cursor} | 📍 | 💰 | ⭐`
+- **Tag**: `trip`
+- **Table header**: `🌍Destination | 📅Date | 💰Cost(RM):right | ⭐Rating`
+- **Trigger**: `trip`
+- **Insert template**: `🌍${cursor} | 📅 | 💰 | ⭐`
 
 The tag is added automatically to the table header and insert template; enter only
 the fields after `#tag |`.
 
 The first emoji in each header field becomes the column icon. The remaining text
-is the column name, which is also the query key (`place:Kuching`).
+is the column name, which is also the query key (`destination:"Hong Kong"`).
 
-### 2. Add a record
+### 2. Add records to different notes
 
-The fastest way is the trigger from the profile. In a note, type `;food` followed
-by a space or Enter:
+Use the trigger in any note by typing `;trip` followed by a space or Enter:
 
 ```
-;food
+;trip
 ```
 
 OneLine replaces the token with the insert template and puts the cursor where
 `${cursor}` was:
 
 ```
-#food | 🍜 | 📍 | 💰 | ⭐
+#trip | 🌍 | 📅 | 💰 | ⭐
 ```
 
-You can also type a record line directly:
+Or write record lines directly. The same tag can appear in any note, and a note
+can contain several rows:
 
-```
-#food | 🍜Kolomee | 📍Kuching Cafe | 💰8 | ⭐⭐⭐⭐
-#food | 🍜Laksa | 📍Carpenter Street | 💰9 | ⭐⭐⭐⭐⭐
+**`Trips/Hong Kong Trip.md`**
+
+```markdown
+#trip | 🌍Hong Kong | 📅2025-11-18 | 💰... | ⭐⭐⭐⭐
 ```
 
-The backticks above are only for display. Put these lines directly in the note;
+**`Trips/Las Vegas Trip.md`**
+
+```markdown
+#trip | 🌍Las Vegas | 📅2026-01-20 | 💰... | ⭐⭐⭐
+```
+
+**`Daily/2026-12-01.md`**
+
+```markdown
+#trip | 🌍Kuching | 📅2026-12-01 | 💰... | ⭐⭐⭐⭐⭐
+#trip | 🌍Serian | 📅2026-12-01 | 💰... | ⭐⭐⭐⭐
+```
+
+The backticks above are only for display. Put these lines directly in the notes;
 OneLine skips record lines inside code fences.
 
 ### 3. Display records as a table
 
-Add a separate `oneline` code block; keep the record lines outside it:
+Add a separate `oneline` code block to a dashboard note; keep the record lines
+outside it:
 
 ````
 ```oneline
-#food
+#trip
 ```
 ````
+
+By default, the Source column shows the note titles (`Hong Kong Trip`,
+`Las Vegas Trip`, `2026-12-01`), so you can see that one table is assembled from
+multiple notes.
 
 ## Data line format
 
@@ -181,14 +211,14 @@ Add a separate `oneline` code block; keep the record lines outside it:
 
 ## Table headers
 
-Each tag profile has a table header. OneLine is not food-specific; these are just
-examples. Use it for anything you record as one line:
+Each tag profile has a table header. The walkthrough uses `#trip`; other profiles
+can use any tag and any columns. For example:
 
 ```
-#food | 🍜Dish | 📍Place | 💰Price(RM):right | ⭐Rating
-#travel | 🌍Destination | 📅Date | 💰Cost(RM):right | ⭐Rating
-#haircut | ✂️Style | 📍Barber | 💰Price(RM):right | 📅Date
+#trip | 🌍Destination | 📅Date | 💰Cost(RM):right | ⭐Rating
 #reading | 📚Title | ✍️Author | ⭐Rating | 📝Notes
+#haircut | ✂️Style | 📍Barber | 💰Price(RM):right | 📅Date
+#workout | 🏋️Exercise | 🔁Sets | ⏱Duration | 📅Date
 ```
 
 Every profile requires all four fields: **tag**, **table header**, **trigger**,
@@ -207,7 +237,7 @@ Rules:
 - Every following segment is a column.
 - The first emoji is the icon; the rest is the column name.
 - Column names cannot contain spaces, `:` / `：`, `|` / `｜`, and must be unique
-  within a tag. Use `Price(RM)`, not `Price (RM)`; keep the unit in the header
+  within a tag. Use `Cost(RM)`, not `Cost (RM)`; keep the unit in the header
   without a space.
 - Add `:left`, `:center`, or `:right` to a column name to set its alignment.
   The suffix is removed from the displayed name and query key.
@@ -222,18 +252,18 @@ profile as the table header.
 - **Prefix**: one global symbol, default `;`. Change it to `:` in settings if
   you prefer. Letters, numbers, whitespace, and reserved Markdown characters are
   not allowed.
-- **Trigger**: the keyword after the prefix. `food` gives you `;food`.
+- **Trigger**: the keyword after the prefix. `trip` gives you `;trip`.
 - **Insert template**: the fields to insert after the tag. Use `${cursor}` to
   choose where the cursor lands. Without it, the cursor goes to the end. The tag
   is added automatically.
 
 Behavior:
 
-- Type `;food` and then a delimiter such as a space, Enter, or `|`. The token is
+- Type `;trip` and then a delimiter such as a space, Enter, or `|`. The token is
   replaced; the delimiter is kept.
-- Typing the prefix and part of a trigger, such as `;f`, shows a suggestion with a
+- Typing the prefix and part of a trigger, such as `;t`, shows a suggestion with a
   preview. Press Enter or Tab to insert it immediately.
-- The prefix must be at the start of a line or after whitespace. `abc;food` does
+- The prefix must be at the start of a line or after whitespace. `abc;trip` does
   not expand.
 - Triggers are case-insensitive.
 - Triggers work in the editor; they do not run in reading view.
@@ -259,60 +289,60 @@ Put a query in a `oneline` code block:
 All non-empty lines are joined with spaces as one query; blank lines are
 ignored. The first token must be the tag. A second `#tag` is an error.
 
+The examples below use the `trip` profile from Quick start.
+
 ### Conditions
 
 | Form | Meaning |
 |---|---|
-| `#food` | All records with the tag |
+| `#trip` | All records with the tag |
 | `Kuching` | Any data column contains `Kuching` |
-| `place:Kuching` | The `Place` column contains `Kuching` |
-| `dish:Laksa` | Any matching value in the `Dish` column |
-| `place:Kuching dish:Laksa` | Different columns: AND |
-| `dish:Laksa dish:Kolomee` | Same column: OR |
-| `place:Kuching -dish:Laksa` | `-` excludes |
-| `place:"Kuching city center"` | Quote values containing spaces |
-| `place:[[Kuching city center]]` | Spaces inside `[[wikilinks]]` are kept |
+| `destination:"Hong Kong"` | The `Destination` column contains `Hong Kong` |
+| `date:2025-11-18` | The `Date` column contains `2025-11-18` |
+| `destination:"Hong Kong" date:2025-11-18` | Different columns: AND |
+| `destination:"Hong Kong" destination:"Las Vegas"` | Same column: OR |
+| `destination:"Hong Kong" -destination:"Las Vegas"` | `-` excludes |
+| `destination:[[Hong Kong]]` | Spaces inside `[[wikilinks]]` are kept |
 | `per-page:50` | 50 rows per page |
 
-Matching is case-insensitive substring matching. Bare words search every data
-column but not the tag or the header.
+Quote values containing spaces, such as `destination:"Hong Kong"`. Matching is
+case-insensitive substring matching. Bare words search every data column but not
+the tag or the header.
 
 ### Column suggestions
 
 On the first query line, or any later condition line, type `@` to list the
-columns for that tag. Type `@dish` to filter the list. Select with Enter or Tab
-to insert `dish:`. Use `-@` to insert a negated condition such as `-dish:`. The
-`@` prefix only works inside an `oneline` code block and is not part of the
-query syntax.
-
-![Column suggestions](assets/screenshots/query-suggestions-en.png)
+columns for that tag. Type `@destination` to filter the list. Select with Enter
+or Tab to insert `destination:`. Use `-@` to insert a negated condition such as
+`-destination:`. The `@` prefix only works inside an `oneline` code block and is
+not part of the query syntax.
 
 ### Examples
 
 ````
 ```oneline
-#food
+#trip
 ```
 ````
 
 ````
 ```oneline
-#food
-place:Kuching
-dish:Laksa
+#trip
+destination:"Hong Kong"
+date:2025-11-18
 per-page:20
 ```
 ````
 
 ````
 ```oneline
-#food place:Kuching
+#trip destination:"Hong Kong"
 ```
 ````
 
 ````
 ```oneline
-#food place:Kuching -dish:Laksa
+#trip destination:"Hong Kong" -destination:"Las Vegas"
 ```
 ````
 
@@ -393,8 +423,8 @@ The interface follows Obsidian's language setting. English, Simplified Chinese, 
 
 **A search returns unexpected rows.**
 
-- Matching is case-insensitive substring matching. `place:Kuching` also matches
-  `Kuching city center`. Add more specific conditions to narrow the result.
+- Matching is case-insensitive substring matching. `destination:Hong` also
+  matches `Hong Kong`. Add more specific conditions to narrow the result.
 
 **My trigger does not expand.**
 
