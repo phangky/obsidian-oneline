@@ -24,6 +24,7 @@ export class OneLineBlock extends MarkdownRenderChild {
 	private currentQuery: OneLineQuery | null = null;
 	private currentSchema: TagSchema | null = null;
 	private queryRecords: OneLineRecord[] = [];
+	private resultCountEl: HTMLElement | null = null;
 	private resultsEl: HTMLElement | null = null;
 	private tableSearch = '';
 	private searchTimer: number | null = null;
@@ -64,6 +65,7 @@ export class OneLineBlock extends MarkdownRenderChild {
 		this.currentQuery = null;
 		this.currentSchema = null;
 		this.queryRecords = [];
+		this.resultCountEl = null;
 		this.resultsEl = null;
 
 		const schemas = this.plugin.indexer.getSchemas();
@@ -119,6 +121,11 @@ export class OneLineBlock extends MarkdownRenderChild {
 		const toolbar = this.containerEl.createDiv({
 			cls: 'oneline-table-toolbar',
 		});
+		const count = toolbar.createSpan({
+			cls: 'oneline-table-count',
+		});
+		count.setAttr('aria-live', 'polite');
+		this.resultCountEl = count;
 		const wrapper = toolbar.createDiv({
 			cls: 'oneline-table-search-wrap',
 		});
@@ -177,6 +184,18 @@ export class OneLineBlock extends MarkdownRenderChild {
 		}
 	}
 
+	private updateResultCount(shown: number, total: number): void {
+		const element = this.resultCountEl;
+		if (!element) {
+			return;
+		}
+		element.setText(
+			this.tableSearch.trim().length > 0
+				? t('table.searchCount', { shown, total })
+				: t('table.count', { count: total }),
+		);
+	}
+
 	private async renderResults(): Promise<void> {
 		const query = this.currentQuery;
 		const schema = this.currentSchema;
@@ -191,6 +210,7 @@ export class OneLineBlock extends MarkdownRenderChild {
 		const filtered = filterRecordsByText(this.queryRecords, this.tableSearch);
 		const page = paginate(filtered, query.perPage, this.currentPage);
 		this.currentPage = page.page;
+		this.updateResultCount(filtered.length, this.queryRecords.length);
 
 		if (filtered.length === 0) {
 			resultsEl.createDiv({

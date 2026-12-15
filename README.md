@@ -3,7 +3,8 @@
 **A distributed table for Obsidian.** Each row lives as a plain-text line inside
 a normal note. An `oneline` query block gathers matching rows across your vault
 and combines them into one filterable Markdown table. Add new rows with triggers
-like `;trip`.
+like `;trip`. Different query blocks can turn the same notes into different
+tables.
 
 **One line. One record.**
 
@@ -20,29 +21,41 @@ like `;trip`.
 OneLine does not move rows into a central note or a database. Each row stays in
 the note where you write it.
 
-For example, these three notes each contain trip rows:
+For example, these three notes contain both trip and food rows:
 
 **`Trips/Hong Kong Trip.md`**
 
 ```markdown
-#trip | 🌍Hong Kong | 📅2025-11-18 | 💰... | ⭐⭐⭐⭐
+#trip | 🌍Hong Kong | 📅2025-11-18 | 💰1200 | ⭐⭐⭐⭐
+#food | 🥟Dim sum | 📍Hong Kong | 💰60 | ⭐⭐⭐⭐
 ```
 
 **`Trips/Las Vegas Trip.md`**
 
 ```markdown
-#trip | 🌍Las Vegas | 📅2026-01-20 | 💰... | ⭐⭐⭐
+#trip | 🌍Las Vegas | 📅2026-01-20 | 💰4800 | ⭐⭐⭐
+#food | 🍤Shrimp cocktail | 📍Las Vegas | 💰150 | ⭐⭐⭐
 ```
 
 **`Daily/2026-12-01.md`**
 
 ```markdown
-#trip | 🌍Kuching | 📅2026-12-01 | 💰... | ⭐⭐⭐⭐⭐
-#trip | 🌍Serian | 📅2026-12-01 | 💰... | ⭐⭐⭐⭐
+#trip | 🌍Kuching | 📅2026-12-01 | 💰80 | ⭐⭐⭐⭐⭐
+#trip | 🌍Serian | 📅2026-12-01 | 💰35 | ⭐⭐⭐⭐
+#food | 🍜Kolo mee | 📍Kuching | 💰8 | ⭐⭐⭐⭐⭐
+#food | 🍲Pansoh | 📍Serian | 💰12 | ⭐⭐⭐⭐
 ```
 
-A note can contain one row or many. To view them together, put only a query in a
-dashboard note:
+The `#food` rows use a second profile:
+
+```text
+#food | 🍜Dish | 📍Place | 💰Price(RM):right | ⭐Rating
+```
+
+A note can contain one row or many, and it can mix tags. A query only selects the
+rows that match it. Put only a `#trip` query in a dashboard note:
+
+**`Travel Dashboard.md`**
 
 ````markdown
 ```oneline
@@ -50,9 +63,12 @@ dashboard note:
 ```
 ````
 
-OneLine gathers matching rows from all notes and renders one table. By default,
-the Source column shows where each row came from; select it to jump back to the
-original line. Editing a source note updates the table.
+OneLine gathers matching `#trip` rows from all notes and renders one table. The
+`#food` rows are not shown by this query. By default, the Source column shows
+where each row came from; select it to jump back to the original line. Editing a
+source note updates the table.
+
+![Trip table](assets/screenshots/distributed-table.png)
 
 No frontmatter to maintain, no fields to fill in for every note, and no database.
 The line stays readable as plain text, and the same lines become a table when you
@@ -63,6 +79,29 @@ need one.
 | Frontmatter / properties | Fill in fields per note | Needs extra tooling |
 | Tags only | Fast | Search results, no table |
 | OneLine | One plain-text line | Table from a query block |
+
+### One set of notes, multiple dashboards
+
+The same source notes can feed more than one dashboard. Keep the Travel Dashboard
+with `#trip`; create a second dashboard for food with:
+
+**`Food Dashboard.md`**
+
+````markdown
+```oneline
+#food
+```
+````
+
+![Multiple dashboards](assets/screenshots/distributed-dashboards.png)
+
+The Food Dashboard shows the `#food` rows from the same notes:
+
+![Food table](assets/screenshots/distributed-food-table.png)
+
+Rows are written once in their source notes. Each dashboard is just a query: a
+`#trip` row appears in the Travel Dashboard, and a `#food` row appears in the Food
+Dashboard. Editing a row in a note updates every dashboard that queries it.
 
 ## Features
 
@@ -135,6 +174,13 @@ the fields after `#tag |`.
 The first emoji in each header field becomes the column icon. The remaining text
 is the column name, which is also the query key (`destination:"Hong Kong"`).
 
+To try the `#food` rows used below, add a second profile:
+
+- **Tag**: `food`
+- **Table header**: `🍜Dish | 📍Place | 💰Price(RM):right | ⭐Rating`
+- **Trigger**: `food`
+- **Insert template**: `🍜${cursor} | 📍 | 💰 | ⭐`
+
 ### 2. Add records to different notes
 
 Use the trigger in any note by typing `;trip` followed by a space or Enter:
@@ -150,26 +196,31 @@ OneLine replaces the token with the insert template and puts the cursor where
 #trip | 🌍 | 📅 | 💰 | ⭐
 ```
 
-Or write record lines directly. The same tag can appear in any note, and a note
-can contain several rows:
+Or write record lines directly. The same tag can appear in any note, a note can
+contain several rows, and a note can mix tags. These notes also include `#food`
+rows from the secondary food profile described above:
 
 **`Trips/Hong Kong Trip.md`**
 
 ```markdown
-#trip | 🌍Hong Kong | 📅2025-11-18 | 💰... | ⭐⭐⭐⭐
+#trip | 🌍Hong Kong | 📅2025-11-18 | 💰1200 | ⭐⭐⭐⭐
+#food | 🥟Dim sum | 📍Hong Kong | 💰60 | ⭐⭐⭐⭐
 ```
 
 **`Trips/Las Vegas Trip.md`**
 
 ```markdown
-#trip | 🌍Las Vegas | 📅2026-01-20 | 💰... | ⭐⭐⭐
+#trip | 🌍Las Vegas | 📅2026-01-20 | 💰4800 | ⭐⭐⭐
+#food | 🍤Shrimp cocktail | 📍Las Vegas | 💰150 | ⭐⭐⭐
 ```
 
 **`Daily/2026-12-01.md`**
 
 ```markdown
-#trip | 🌍Kuching | 📅2026-12-01 | 💰... | ⭐⭐⭐⭐⭐
-#trip | 🌍Serian | 📅2026-12-01 | 💰... | ⭐⭐⭐⭐
+#trip | 🌍Kuching | 📅2026-12-01 | 💰80 | ⭐⭐⭐⭐⭐
+#trip | 🌍Serian | 📅2026-12-01 | 💰35 | ⭐⭐⭐⭐
+#food | 🍜Kolo mee | 📍Kuching | 💰8 | ⭐⭐⭐⭐⭐
+#food | 🍲Pansoh | 📍Serian | 💰12 | ⭐⭐⭐⭐
 ```
 
 The backticks above are only for display. Put these lines directly in the notes;
@@ -180,6 +231,8 @@ OneLine skips record lines inside code fences.
 Add a separate `oneline` code block to a dashboard note; keep the record lines
 outside it:
 
+**`Travel Dashboard.md`**
+
 ````
 ```oneline
 #trip
@@ -188,7 +241,8 @@ outside it:
 
 By default, the Source column shows the note titles (`Hong Kong Trip`,
 `Las Vegas Trip`, `2026-12-01`), so you can see that one table is assembled from
-multiple notes.
+multiple notes. The `#food` rows are ignored by this `#trip` query; they appear
+when a dashboard queries `#food` instead.
 
 ## Data line format
 
@@ -211,11 +265,12 @@ multiple notes.
 
 ## Table headers
 
-Each tag profile has a table header. The walkthrough uses `#trip`; other profiles
-can use any tag and any columns. For example:
+Each tag profile has a table header. The walkthrough uses `#trip` and a secondary
+`#food` profile; other profiles can use any tag and any columns. For example:
 
 ```
 #trip | 🌍Destination | 📅Date | 💰Cost(RM):right | ⭐Rating
+#food | 🍜Dish | 📍Place | 💰Price(RM):right | ⭐Rating
 #reading | 📚Title | ✍️Author | ⭐Rating | 📝Notes
 #haircut | ✂️Style | 📍Barber | 💰Price(RM):right | 📅Date
 #workout | 🏋️Exercise | 🔁Sets | ⏱Duration | 📅Date
@@ -289,7 +344,8 @@ Put a query in a `oneline` code block:
 All non-empty lines are joined with spaces as one query; blank lines are
 ignored. The first token must be the tag. A second `#tag` is an error.
 
-The examples below use the `trip` profile from Quick start.
+The examples below use the `trip` profile from Quick start. The same syntax
+applies to the `food` profile.
 
 ### Conditions
 
@@ -466,8 +522,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 3. Commit, then tag with the exact version (no `v` prefix):
 
    ```bash
-   git tag 0.2.1
-   git push origin 0.2.1
+   git tag 0.2.2
+   git push origin 0.2.2
    ```
 
 4. The release workflow builds the plugin and creates a draft GitHub release with

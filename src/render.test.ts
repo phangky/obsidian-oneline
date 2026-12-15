@@ -326,6 +326,43 @@ describe('OneLineBlock rendering', () => {
 		block.onunload();
 	});
 
+	it('shows the query total and search result count above the table', async () => {
+		const { container, block } = await renderBlock('#food');
+		const count = container.querySelector('.oneline-table-count');
+		expect(count?.textContent).toBe('3 rows');
+
+		setTableSearch(container, 'Kuching');
+		await vi.waitFor(() => {
+			expect(count?.textContent).toBe('2 of 3 rows');
+		});
+
+		setTableSearch(container, 'does-not-exist');
+		await vi.waitFor(() => {
+			expect(count?.textContent).toBe('0 of 3 rows');
+		});
+
+		setTableSearch(container, '');
+		await vi.waitFor(() => {
+			expect(count?.textContent).toBe('3 rows');
+		});
+		block.onunload();
+	});
+
+	it('keeps the query total when paginating', async () => {
+		const { container, block } = await renderBlock('#food per-page:1');
+		const count = container.querySelector('.oneline-table-count');
+		expect(count?.textContent).toBe('3 rows');
+		const next = [
+			...container.querySelectorAll<HTMLButtonElement>('button'),
+		].find((button) => button.textContent === 'Next');
+		next?.click();
+		await vi.waitFor(() => {
+			expect(container.textContent).toContain('Page 2 / 3');
+			expect(count?.textContent).toBe('3 rows');
+		});
+		block.onunload();
+	});
+
 	it('filters the current results and resets pagination', async () => {
 		const { container, block } = await renderBlock('#food per-page:1');
 		const next = [

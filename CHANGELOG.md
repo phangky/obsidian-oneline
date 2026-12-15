@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-15
+
+### Added
+
+- Show the query total and current search count above each table.
+
+### Changed
+
+- README now demonstrates trip and food rows sharing the same notes, multiple
+  dashboards, and includes localized diagrams and real table screenshots.
+
 ## [0.2.1] - 2026-12-10
 
 ### Added
@@ -62,7 +73,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Local-only indexing with automatic refresh.
   - English, Simplified Chinese, and Traditional Chinese interface.
 
-[Unreleased]: https://github.com/phangky/obsidian-oneline/compare/0.2.1...main
+[Unreleased]: https://github.com/phangky/obsidian-oneline/compare/0.2.2...main
+[0.2.2]: https://github.com/phangky/obsidian-oneline/compare/0.2.1...0.2.2
 [0.2.1]: https://github.com/phangky/obsidian-oneline/compare/0.2.0...0.2.1
 [0.2.0]: https://github.com/phangky/obsidian-oneline/compare/0.1.1...0.2.0
 [0.1.1]: https://github.com/phangky/obsidian-oneline/compare/0.1.0...0.1.1

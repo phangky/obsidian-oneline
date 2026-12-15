@@ -97,9 +97,18 @@
 }
 
 .oneline-table-toolbar {
+	align-items: center;
 	display: flex;
-	justify-content: flex-end;
+	flex-wrap: wrap;
+	gap: 0.5em 0.75em;
+	justify-content: space-between;
 	margin: 0.25em 0 0.5em;
+}
+
+.oneline-table-count {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	white-space: nowrap;
 }
 
 .oneline-table-search-wrap {
