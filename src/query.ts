@@ -13,6 +13,7 @@ const MAX_PER_PAGE = 200;
 type ParsedToken =
 	| { type: 'condition'; condition: QueryCondition }
 	| { type: 'per'; perPage: number }
+	| { type: 'hide'; columnIndexes: number[] }
 	| null;
 
 export function parseQuery(
@@ -81,6 +82,7 @@ export function parseQuery(
 
 	let perPage = clampPerPage(defaultPerPage);
 	const conditions: QueryCondition[] = [];
+	const hiddenColumnIndexes = new Set<number>();
 
 	for (let index = 1; index < tokens.length; index += 1) {
 		const token = tokens[index] ?? '';
@@ -90,6 +92,10 @@ export function parseQuery(
 		}
 		if (parsed.type === 'per') {
 			perPage = parsed.perPage;
+		} else if (parsed.type === 'hide') {
+			for (const columnIndex of parsed.columnIndexes) {
+				hiddenColumnIndexes.add(columnIndex);
+			}
 		} else {
 			conditions.push(parsed.condition);
 		}
@@ -99,6 +105,9 @@ export function parseQuery(
 		tag: schema.tag,
 		conditions,
 		perPage,
+		hiddenColumnIndexes: [...hiddenColumnIndexes].sort(
+			(left, right) => left - right,
+		),
 	};
 	return { query, issues };
 }
@@ -149,8 +158,10 @@ function parseToken(
 		};
 	}
 
-	const key = unquote(text.slice(0, separator));
-	const value = unquote(text.slice(separator + 1));
+	const rawKey = text.slice(0, separator);
+	const rawValue = text.slice(separator + 1);
+	const key = unquote(rawKey);
+	const value = unquote(rawValue);
 
 	if (key.length === 0) {
 		issues.push({
@@ -160,6 +171,10 @@ function parseToken(
 			tag: schema.tag,
 		});
 		return null;
+	}
+
+	if (key.toLowerCase() === 'hide-column') {
+		return parseHideColumns(rawValue, negated, schema, issues);
 	}
 
 	if (value.length === 0) {
@@ -210,6 +225,66 @@ function parseToken(
 			columnIndex: column.index,
 			columnName: column.name,
 		},
+	};
+}
+
+function parseHideColumns(
+	rawValue: string,
+	negated: boolean,
+	schema: TagSchema,
+	issues: OneLineIssue[],
+): ParsedToken {
+	if (negated) {
+		issues.push({
+			code: 'query-hide-column',
+			message: { key: 'query.hideColumnNegated' },
+			severity: 'warning',
+			tag: schema.tag,
+		});
+		return null;
+	}
+	const trimmed = rawValue.trim();
+	const quoted =
+		trimmed.length >= 2 &&
+		trimmed.startsWith('"') &&
+		trimmed.endsWith('"');
+	const value = unquote(trimmed);
+	const names = (quoted ? [value] : value.split(/[,，]/))
+		.map((name) => name.trim())
+		.filter((name) => name.length > 0);
+	if (names.length === 0) {
+		issues.push({
+			code: 'query-hide-column',
+			message: { key: 'query.hideColumnNoValue' },
+			severity: 'warning',
+			tag: schema.tag,
+		});
+		return null;
+	}
+
+	const indexes = new Set<number>();
+	for (const name of names) {
+		const column = schema.columns.find(
+			(candidate) => candidate.name.toLowerCase() === name.toLowerCase(),
+		);
+		if (!column) {
+			issues.push({
+				code: 'query-hide-column',
+				message: { key: 'query.hideColumnUnknown', params: { key: name } },
+				severity: 'warning',
+				tag: schema.tag,
+				column: name,
+			});
+			continue;
+		}
+		indexes.add(column.index);
+	}
+	if (indexes.size === 0) {
+		return null;
+	}
+	return {
+		type: 'hide',
+		columnIndexes: [...indexes].sort((left, right) => left - right),
 	};
 }
 

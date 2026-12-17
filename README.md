@@ -113,6 +113,7 @@ Dashboard. Editing a row in a note updates every dashboard that queries it.
 - Define a table header per tag with emoji icons and as many custom columns as you need.
 - Insert new records with editor triggers such as `;trip`.
 - Filter with a small, Obsidian-like query syntax.
+- Hide selected columns per query with `hide-column`.
 - Search the current table without changing the query result.
 - Split long queries across multiple lines with the same AND/OR rules.
 - Suggest column names with `@` while writing a query.
@@ -296,7 +297,7 @@ Rules:
   without a space.
 - Add `:left`, `:center`, or `:right` to a column name to set its alignment.
   The suffix is removed from the displayed name and query key.
-- Reserved names: `per-page`, `sort`, `limit`.
+- Reserved names: `per-page`, `sort`, `limit`, `hide-column`.
 - Invalid headers are reported in settings and skipped.
 
 ## Triggers
@@ -337,7 +338,7 @@ Put a query in a `oneline` code block:
 
 ````
 ```oneline
-#tag [conditions...] [per-page:N]
+#tag [conditions...] [hide-column:Column1,Column2] [per-page:N]
 ```
 ````
 
@@ -364,6 +365,34 @@ applies to the `food` profile.
 Quote values containing spaces, such as `destination:"Hong Kong"`. Matching is
 case-insensitive substring matching. Bare words search every data column but not
 the tag or the header.
+
+### Hide columns
+
+Use `hide-column` to hide one or more data columns in this table. Hidden columns
+still participate in filtering.
+
+````
+```oneline
+#trip hide-column:Cost(RM),Rating
+```
+````
+
+You can also repeat the directive:
+
+````
+```oneline
+#trip hide-column:Cost(RM) hide-column:Rating
+```
+````
+
+- Column names are case-insensitive.
+- Separate multiple columns with a comma or full-width comma.
+- Quote a single column name containing a comma: `hide-column:"Price,People"`.
+- Unknown, empty, or negated values produce a warning and are ignored.
+- The Source column is controlled by **Settings → OneLine → Source → Position**,
+  not by `hide-column`.
+- Type `@` after `hide-column:` or after a comma to pick column names from
+  suggestions. Selecting a column inserts only its name, without a colon.
 
 ### Column suggestions
 
@@ -522,8 +551,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 3. Commit, then tag with the exact version (no `v` prefix):
 
    ```bash
-   git tag 0.2.2
-   git push origin 0.2.2
+   git tag 0.3.0
+   git push origin 0.3.0
    ```
 
 4. The release workflow builds the plugin and creates a draft GitHub release with

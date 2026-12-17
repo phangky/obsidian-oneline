@@ -259,6 +259,64 @@ describe('parseQuery', () => {
 			'Dish',
 		]);
 	});
+
+	it('parses hide-column by name', () => {
+		const { query } = queryOf('#food hide-column:price');
+		expect(query?.hiddenColumnIndexes).toEqual([2]);
+		expect(query?.conditions).toEqual([]);
+	});
+
+	it('parses multiple hide-column values with commas and repetition', () => {
+		expect(
+			queryOf('#food hide-column:Price,Rating').query?.hiddenColumnIndexes,
+		).toEqual([2, 4]);
+		expect(
+			queryOf('#food hide-column:Price，Rating').query?.hiddenColumnIndexes,
+		).toEqual([2, 4]);
+		expect(
+			queryOf('#food hide-column:Price hide-column:Rating').query
+				?.hiddenColumnIndexes,
+		).toEqual([2, 4]);
+	});
+
+	it('deduplicates hide-column values and combines with conditions', () => {
+		const { query } = queryOf(
+			'#food city:Kuching hide-column:Price,price per-page:15',
+		);
+		expect(query?.conditions).toHaveLength(1);
+		expect(query?.perPage).toBe(15);
+		expect(query?.hiddenColumnIndexes).toEqual([2]);
+	});
+
+	it('warns about unknown hide-column values but keeps valid ones', () => {
+		const result = queryOf('#food hide-column:Price,Unknown');
+		expect(result.query?.hiddenColumnIndexes).toEqual([2]);
+		expect(result.issues.some((issue) => issue.code === 'query-hide-column')).toBe(
+			true,
+		);
+	});
+
+	it('warns about empty and negated hide-column directives', () => {
+		const empty = queryOf('#food hide-column:');
+		expect(empty.query?.hiddenColumnIndexes).toEqual([]);
+		expect(
+			empty.issues.some((issue) => issue.message.key === 'query.hideColumnNoValue'),
+		).toBe(true);
+
+		const negated = queryOf('#food -hide-column:Price');
+		expect(negated.query?.hiddenColumnIndexes).toEqual([]);
+		expect(
+			negated.issues.some(
+				(issue) => issue.message.key === 'query.hideColumnNegated',
+			),
+		).toBe(true);
+	});
+
+	it('omits hide-column from the query title', () => {
+		expect(titleOf('#food hide-column:Price city:Kuching')).toBe(
+			'#food · City:Kuching',
+		);
+	});
 });
 
 describe('formatQueryTitle', () => {

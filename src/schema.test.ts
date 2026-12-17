@@ -84,9 +84,13 @@ describe('parseHeader', () => {
 	});
 
 	it('rejects reserved names', () => {
-		const result = parseHeader('#food | 🍜per-page');
-		expect(result.schema).toBeNull();
-		expect(result.issues.some((issue) => issue.code === 'column-reserved')).toBe(true);
+		for (const name of ['per-page', 'hide-column']) {
+			const result = parseHeader(`#food | 🍜${name}`);
+			expect(result.schema).toBeNull();
+			expect(
+				result.issues.some((issue) => issue.code === 'column-reserved'),
+			).toBe(true);
+		}
 	});
 
 	it('rejects whitespace in column names with a specific hint', () => {

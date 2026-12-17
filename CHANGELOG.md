@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-17
+
+### Added
+
+- Add the `hide-column` query directive to hide one or more data columns per
+  table while keeping them available for filtering.
+- Support `@` column suggestions after `hide-column:` and after hide-column
+  commas, inserting bare column names without a colon.
+
+### Fixed
+
+- Use singular English labels for single-row counts (`1 row`, `1 of 1 row`).
+
 ## [0.2.2] - 2026-12-15
 
 ### Added
@@ -73,7 +86,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Local-only indexing with automatic refresh.
   - English, Simplified Chinese, and Traditional Chinese interface.
 
-[Unreleased]: https://github.com/phangky/obsidian-oneline/compare/0.2.2...main
+[Unreleased]: https://github.com/phangky/obsidian-oneline/compare/0.3.0...main
+[0.3.0]: https://github.com/phangky/obsidian-oneline/compare/0.2.2...0.3.0
 [0.2.2]: https://github.com/phangky/obsidian-oneline/compare/0.2.1...0.2.2
 [0.2.1]: https://github.com/phangky/obsidian-oneline/compare/0.2.0...0.2.1
 [0.2.0]: https://github.com/phangky/obsidian-oneline/compare/0.1.1...0.2.0

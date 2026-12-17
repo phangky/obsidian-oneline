@@ -32,6 +32,7 @@ const query: OneLineQuery = {
 		},
 	],
 	perPage: 20,
+	hiddenColumnIndexes: [],
 };
 
 beforeEach(() => {

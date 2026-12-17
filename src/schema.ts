@@ -10,7 +10,12 @@ import type {
 import { MAX_TRIGGER_LENGTH, triggerLength } from './constants';
 import { splitIconAndName } from './text';
 
-const RESERVED_COLUMN_NAMES = new Set(['per-page', 'sort', 'limit']);
+const RESERVED_COLUMN_NAMES = new Set([
+	'per-page',
+	'sort',
+	'limit',
+	'hide-column',
+]);
 const COLUMN_WHITESPACE = /[\s\u3000]/u;
 const INVALID_COLUMN_CHARS = /[\s:：|｜]/;
 const TAG_NAME_PATTERN = /^#([^\s|｜#]+)$/;

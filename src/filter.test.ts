@@ -65,7 +65,7 @@ function query(
 	conditions: QueryCondition[],
 	tag = 'food',
 ): OneLineQuery {
-	return { tag, conditions, perPage: 20 };
+	return { tag, conditions, perPage: 20, hiddenColumnIndexes: [] };
 }
 
 function paths(result: OneLineRecord[]): string[] {

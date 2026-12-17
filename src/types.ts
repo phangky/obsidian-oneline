@@ -114,6 +114,7 @@ export interface OneLineQuery {
 	tag: string;
 	conditions: QueryCondition[];
 	perPage: number;
+	hiddenColumnIndexes: number[];
 }
 
 export interface QueryParseResult {

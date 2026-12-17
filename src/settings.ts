@@ -641,6 +641,7 @@ export class OneLineSettingTab extends PluginSettingTab {
 				},
 			],
 			perPage: 20,
+			hiddenColumnIndexes: [],
 		};
 		renderTableTitle(preview, query, schema, style);
 	}

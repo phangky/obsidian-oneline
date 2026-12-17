@@ -100,6 +100,7 @@ OneLine 會彙整所有筆記中的 `#trip` 符合列，產生一張表格。這
 - 用「圖示 + 欄名」自訂表頭，欄名和欄位數量都由你決定。
 - 用 `;trip` 這樣的編輯器觸發詞快速插入紀錄。
 - 用類似 Obsidian 搜尋的簡單語法篩選。
+- 用 `hide-column` 依查詢隱藏指定欄位。
 - 在目前表格內搜尋，不改變 query 結果。
 - 長查詢可以拆成多行，繼續使用現有的 AND/OR 規則。
 - 輸入 `@` 可列出並篩選目前 tag 的欄名。
@@ -259,7 +260,7 @@ OneLine 會把 token 替換成插入模板，並把游標放到 `${cursor}` 的�
 - 欄名不能含空格、`:` / `：`、`|` / `｜`，同一 tag 內不能重複。
 - 單位寫在表頭時不要加空格：用 `費用(RM)`，不要寫 `費用 (RM)`。
 - 在欄名末尾加 `:left`、`:center` 或 `:right` 可設定對齊；後綴不會出現在顯示名稱和查詢 key 中。
-- 保留字：`per-page`、`sort`、`limit`。
+- 保留字：`per-page`、`sort`、`limit`、`hide-column`。
 - 非法表頭會在設定頁報錯並跳過。
 
 ## 觸發詞
@@ -289,7 +290,7 @@ OneLine 會把 token 替換成插入模板，並把游標放到 `${cursor}` 的�
 
 ````
 ```oneline
-#tag [條件...] [per-page:N]
+#tag [條件...] [hide-column:欄1,欄2] [per-page:N]
 ```
 ````
 
@@ -313,6 +314,31 @@ OneLine 會把 token 替換成插入模板，並把游標放到 `${cursor}` 的�
 | `per-page:50` | 每頁 50 筆 |
 
 比對方式是不分大小寫的**子字串**比對。裸詞會搜尋所有資料欄，但不搜尋 tag 和表頭。
+
+### 隱藏欄位
+
+用 `hide-column` 在這張表裡隱藏一個或多個資料欄。隱藏的欄仍然參與篩選。
+
+````
+```oneline
+#trip hide-column:費用(RM),評分
+```
+````
+
+也可以重複寫：
+
+````
+```oneline
+#trip hide-column:費用(RM) hide-column:評分
+```
+````
+
+- 欄名不分大小寫。
+- 多個欄用逗號或全形逗號分隔。
+- 欄名本身含逗號時，用引號作為單一欄名：`hide-column:"Price,People"`。
+- 未知欄、空值或 `-hide-column` 會產生警告並被忽略。
+- 來源欄由 **設定 → OneLine → 來源 → 位置** 控制，不受 `hide-column` 影響。
+- 在 `hide-column:` 或逗號後面輸入 `@` 可以開啟欄名建議；選取後只插入欄名，不插入冒號。
 
 ### 欄名建議
 
@@ -464,8 +490,8 @@ npm test
 3. 提交後建立與版本完全一致的 tag（不要 `v` 前綴）：
 
    ```bash
-   git tag 0.2.2
-   git push origin 0.2.2
+   git tag 0.3.0
+   git push origin 0.3.0
    ```
 
 4. release workflow 會自動建置，並建立一個 draft release，附上

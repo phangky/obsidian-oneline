@@ -21,6 +21,7 @@ export interface ColumnQueryContext {
 	start: number;
 	query: string;
 	negated: boolean;
+	mode: 'condition' | 'hide';
 	tag: string;
 	schema: TagSchema;
 }
@@ -33,6 +34,19 @@ export interface ColumnSuggestion {
 const FENCE_OPEN_PATTERN = /^ {0,3}(`{3,}|~{3,})(.*)$/;
 const FENCE_CLOSE_PATTERN = /^ {0,3}(`{3,}|~{3,})\s*$/;
 const TAG_PATTERN = /^#([^\s|｜#]+)/;
+const HIDE_EMPTY_SUFFIX = /(?:^|\s)hide-column:\s*$/iu;
+const HIDE_COMMA_SUFFIX = /(?:^|\s)hide-column:\S*,\s*$/iu;
+
+function hideColumnStart(before: string, atIndex: number): number | null {
+	const prefix = before.slice(0, atIndex);
+	if (HIDE_EMPTY_SUFFIX.test(prefix)) {
+		return prefix.lastIndexOf(':') + 1;
+	}
+	if (HIDE_COMMA_SUFFIX.test(prefix)) {
+		return prefix.lastIndexOf(',') + 1;
+	}
+	return null;
+}
 
 export function findColumnQuery(
 	content: string,
@@ -78,7 +92,9 @@ export function findColumnQuery(
 	let inCode = false;
 	let codeTicks = 0;
 	let found = -1;
+	let foundAt = -1;
 	let negated = false;
+	let mode: ColumnQueryContext['mode'] = 'condition';
 
 	for (let index = 0; index < before.length; index += 1) {
 		const char = before.charAt(index);
@@ -130,12 +146,27 @@ export function findColumnQuery(
 		if (previous === '-') {
 			const beforeDash = index > 1 ? before.charAt(index - 2) : '';
 			if (index === 1 || /\s/u.test(beforeDash)) {
+				if (hideColumnStart(before, index - 1) !== null) {
+					continue;
+				}
 				found = index - 1;
+				foundAt = index;
 				negated = true;
+				mode = 'condition';
 			}
-		} else if (index === 0 || /\s/u.test(previous)) {
-			found = index;
-			negated = false;
+		} else {
+			const hideStart = hideColumnStart(before, index);
+			if (hideStart !== null) {
+				found = hideStart;
+				foundAt = index;
+				negated = false;
+				mode = 'hide';
+			} else if (index === 0 || /\s/u.test(previous)) {
+				found = index;
+				foundAt = index;
+				negated = false;
+				mode = 'condition';
+			}
 		}
 	}
 
@@ -146,8 +177,9 @@ export function findColumnQuery(
 	return {
 		line: cursorLine,
 		start: found,
-		query: before.slice(found + (negated ? 2 : 1)),
+		query: before.slice(foundAt + 1),
 		negated,
+		mode,
 		tag: schema.tag,
 		schema,
 	};
@@ -318,7 +350,10 @@ export class ColumnSuggest extends EditorSuggest<ColumnSuggestion> {
 		if (!found) {
 			return;
 		}
-		const insert = `${found.negated ? '-' : ''}${suggestion.column.name}:`;
+		const insert =
+			found.mode === 'hide'
+				? suggestion.column.name
+				: `${found.negated ? '-' : ''}${suggestion.column.name}:`;
 		const from = { line: context.start.line, ch: found.start };
 		const cursor = { line: from.line, ch: from.ch + insert.length };
 		context.editor.transaction({

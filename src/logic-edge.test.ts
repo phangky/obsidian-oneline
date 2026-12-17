@@ -222,7 +222,12 @@ describe('filter edge cases', () => {
 	];
 
 	function query(conditions: QueryCondition[]): OneLineQuery {
-		return { tag: 'food', conditions, perPage: 20 };
+		return {
+			tag: 'food',
+			conditions,
+			perPage: 20,
+			hiddenColumnIndexes: [],
+		};
 	}
 
 	function bare(value: string, negated = false): QueryCondition {

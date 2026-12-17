@@ -37,6 +37,7 @@ function createHarness(options: {
 	content?: string;
 	status?: 'idle' | 'building' | 'ready';
 	path?: string;
+	readySelector?: string;
 } = {}) {
 	const path = options.path ?? 'notes/food.md';
 	const index = new RecordIndex();
@@ -81,10 +82,11 @@ async function renderBlock(
 	const block = new OneLineBlock(container, harness.plugin as never, source);
 	block.onload();
 	await vi.waitFor(() => {
-		if (
-			!container.querySelector('.oneline-table') &&
-			!container.querySelector('.oneline-empty')
-		) {
+		const ready = options.readySelector
+			? container.querySelector(options.readySelector)
+			: container.querySelector('.oneline-table') ??
+				container.querySelector('.oneline-empty');
+		if (!ready) {
 			throw new Error('render is not ready');
 		}
 	});
@@ -190,6 +192,58 @@ describe('OneLineBlock rendering', () => {
 			),
 		).toBe(false);
 		expect(container.querySelectorAll('tbody tr')[0]?.children).toHaveLength(4);
+		block.onunload();
+	});
+
+	it('hides selected columns and keeps hidden columns filterable', async () => {
+		const { container, block } = await renderBlock(
+			'#food price:RM8 hide-column:Price',
+		);
+		const headers = [...container.querySelectorAll('th')].map(
+			(header) => header.textContent ?? '',
+		);
+		expect(headers).toHaveLength(4);
+		expect(headers.some((header) => header.includes('Price'))).toBe(false);
+		expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
+		expect(container.querySelectorAll('tbody tr')[0]?.children).toHaveLength(4);
+		block.onunload();
+	});
+
+	it('hides multiple columns with a comma list', async () => {
+		const { container, block } = await renderBlock(
+			'#food hide-column:Price,Place',
+		);
+		const headers = [...container.querySelectorAll('th')].map(
+			(header) => header.textContent ?? '',
+		);
+		expect(headers).toHaveLength(3);
+		expect(headers.some((header) => header.includes('Price'))).toBe(false);
+		expect(headers.some((header) => header.includes('Place'))).toBe(false);
+		block.onunload();
+	});
+
+	it('shows only the source column when every data column is hidden', async () => {
+		const { container, block } = await renderBlock(
+			'#food hide-column:Dish,Place,Price,Rating',
+		);
+		expect(container.querySelectorAll('th')).toHaveLength(1);
+		expect(container.querySelector('th')?.textContent).toContain('Source');
+		expect(container.querySelectorAll('tbody tr')[0]?.children).toHaveLength(1);
+		block.onunload();
+	});
+
+	it('warns when every column is hidden and the source column is hidden', async () => {
+		const { container, block } = await renderBlock(
+			'#food hide-column:Dish,Place,Price,Rating',
+			{
+				settings: { sourceColumn: 'hidden' },
+				readySelector: '.oneline-warning',
+			},
+		);
+		expect(container.textContent).toContain(
+			'No columns are visible. Adjust hide-column or show the Source column.',
+		);
+		expect(container.querySelector('.oneline-table')).toBeNull();
 		block.onunload();
 	});
 
@@ -344,6 +398,30 @@ describe('OneLineBlock rendering', () => {
 		setTableSearch(container, '');
 		await vi.waitFor(() => {
 			expect(count?.textContent).toBe('3 rows');
+		});
+		block.onunload();
+	});
+
+	it('uses singular English count labels for a single row', async () => {
+		const { container, block } = await renderBlock('#food', {
+			content: '#food | 🍜Laksa | 📍Kuching | 💰RM8 | ⭐⭐⭐',
+		});
+		const count = container.querySelector('.oneline-table-count');
+		expect(count?.textContent).toBe('1 row');
+
+		setTableSearch(container, 'Laksa');
+		await vi.waitFor(() => {
+			expect(count?.textContent).toBe('1 of 1 row');
+		});
+
+		setTableSearch(container, 'does-not-exist');
+		await vi.waitFor(() => {
+			expect(count?.textContent).toBe('0 of 1 row');
+		});
+
+		setTableSearch(container, '');
+		await vi.waitFor(() => {
+			expect(count?.textContent).toBe('1 row');
 		});
 		block.onunload();
 	});

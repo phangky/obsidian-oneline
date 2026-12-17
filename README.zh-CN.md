@@ -100,6 +100,7 @@ OneLine 会汇总所有笔记中的 `#trip` 匹配行，生成一张表格。这
 - 用「图标 + 列名」自定义表头，列名和列数量都由你决定。
 - 用 `;trip` 这样的编辑器触发词快速插入记录。
 - 用类似 Obsidian 搜索的简单语法筛选。
+- 用 `hide-column` 按查询隐藏指定列。
 - 在当前表格内搜索，不改变 query 结果。
 - 长查询可以拆成多行，继续使用现有的 AND/OR 规则。
 - 输入 `@` 可列出并筛选当前 tag 的列名。
@@ -259,7 +260,7 @@ OneLine 会把 token 替换成插入模板，并把光标放到 `${cursor}` 的�
 - 列名不能含空格、`:` / `：`、`|` / `｜`，同一 tag 内不能重复。
 - 单位写在表头时不要加空格：用 `费用(RM)`，不要写 `费用 (RM)`。
 - 在列名末尾加 `:left`、`:center` 或 `:right` 可设置对齐；后缀不会出现在显示名称和查询 key 中。
-- 保留字：`per-page`、`sort`、`limit`。
+- 保留字：`per-page`、`sort`、`limit`、`hide-column`。
 - 非法表头会在设置页报错并跳过。
 
 ## 触发词
@@ -289,7 +290,7 @@ OneLine 会把 token 替换成插入模板，并把光标放到 `${cursor}` 的�
 
 ````
 ```oneline
-#tag [条件...] [per-page:N]
+#tag [条件...] [hide-column:列1,列2] [per-page:N]
 ```
 ````
 
@@ -313,6 +314,31 @@ OneLine 会把 token 替换成插入模板，并把光标放到 `${cursor}` 的�
 | `per-page:50` | 每页 50 条 |
 
 匹配方式是不区分大小写的**子串**匹配。裸词会搜所有数据列，但不搜 tag 和表头。
+
+### 隐藏列
+
+用 `hide-column` 在这张表里隐藏一个或多个数据列。隐藏的列仍然参与筛选。
+
+````
+```oneline
+#trip hide-column:费用(RM),评分
+```
+````
+
+也可以重复写：
+
+````
+```oneline
+#trip hide-column:费用(RM) hide-column:评分
+```
+````
+
+- 列名不区分大小写。
+- 多个列用逗号或全角逗号分隔。
+- 列名本身含逗号时，用引号作为单个列名：`hide-column:"Price,People"`。
+- 未知列、空值或 `-hide-column` 会产生警告并被忽略。
+- 来源列由 **设置 → OneLine → 来源 → 位置** 控制，不受 `hide-column` 影响。
+- 在 `hide-column:` 或逗号后面输入 `@` 可以打开列名建议；选中后只插入列名，不插入冒号。
 
 ### 列名建议
 
@@ -463,8 +489,8 @@ npm test
 3. 提交后打与版本完全一致的 tag（不要 `v` 前缀）：
 
    ```bash
-   git tag 0.2.2
-   git push origin 0.2.2
+   git tag 0.3.0
+   git push origin 0.3.0
    ```
 
 4. release workflow 会自动构建，并创建一个 draft release，附

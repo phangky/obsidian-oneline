@@ -189,10 +189,17 @@ export class OneLineBlock extends MarkdownRenderChild {
 		if (!element) {
 			return;
 		}
+		if (this.tableSearch.trim().length > 0) {
+			element.setText(
+				t(total === 1 ? 'table.searchCountOne' : 'table.searchCount', {
+					shown,
+					total,
+				}),
+			);
+			return;
+		}
 		element.setText(
-			this.tableSearch.trim().length > 0
-				? t('table.searchCount', { shown, total })
-				: t('table.count', { count: total }),
+			t(total === 1 ? 'table.countOne' : 'table.count', { count: total }),
 		);
 	}
 
@@ -220,6 +227,19 @@ export class OneLineBlock extends MarkdownRenderChild {
 			return;
 		}
 
+		const sourceVisible = this.plugin.settings.sourceColumn !== 'hidden';
+		const hiddenColumns = new Set(query.hiddenColumnIndexes);
+		const visibleColumns = schema.columns.filter(
+			(column) => !hiddenColumns.has(column.index),
+		);
+		if (visibleColumns.length === 0 && !sourceVisible) {
+			resultsEl.createDiv({
+				cls: 'oneline-warning',
+				text: t('table.noVisibleColumns'),
+			});
+			return;
+		}
+
 		this.contentComponent = this.addChild(new MarkdownRenderChild(resultsEl));
 		const contentComponent = this.contentComponent;
 
@@ -229,7 +249,6 @@ export class OneLineBlock extends MarkdownRenderChild {
 		});
 		const head = table.createEl('thead');
 		const headRow = head.createEl('tr');
-		const sourceVisible = this.plugin.settings.sourceColumn !== 'hidden';
 		const sourceFirst = this.plugin.settings.sourceColumn === 'first';
 		const sourceHeader = this.plugin.settings.sourceHeader.trim();
 		const sourceLabel =
@@ -239,7 +258,7 @@ export class OneLineBlock extends MarkdownRenderChild {
 		if (sourceVisible && sourceFirst) {
 			headRow.createEl('th', { text: sourceLabel });
 		}
-		for (const column of schema.columns) {
+		for (const column of visibleColumns) {
 			headRow.createEl('th', {
 				cls: alignmentClass(column),
 				text: columnLabel(column),
@@ -259,7 +278,7 @@ export class OneLineBlock extends MarkdownRenderChild {
 				this.createSourceCell(row, record);
 			}
 
-			for (const column of schema.columns) {
+			for (const column of visibleColumns) {
 				const cell = row.createEl('td', { cls: alignmentClass(column) });
 				const raw = record.cells[column.index] ?? '';
 				const value = this.plugin.settings.hideCellIcons

@@ -131,6 +131,58 @@ describe('findColumnQuery', () => {
 		];
 		expect(queryAt(lines, 5)).toMatchObject({ query: '菜' });
 	});
+
+	it('detects hide-column suggestion mode after a colon', () => {
+		expect(
+			queryAt(['```oneline', '#美食 hide-column: @', '```']),
+		).toMatchObject({
+			mode: 'hide',
+			start: 16,
+			query: '',
+			negated: false,
+		});
+		expect(
+			queryAt(['```oneline', '#美食 hide-column:@', '```']),
+		).toMatchObject({
+			mode: 'hide',
+			start: 16,
+			query: '',
+			negated: false,
+		});
+		expect(
+			queryAt(['```oneline', '#美食 hide-column: @城', '```']),
+		).toMatchObject({
+			mode: 'hide',
+			start: 16,
+			query: '城',
+			negated: false,
+		});
+	});
+
+	it('detects hide-column suggestion mode after a comma', () => {
+		expect(
+			queryAt(['```oneline', '#美食 hide-column:价格, @', '```']),
+		).toMatchObject({
+			mode: 'hide',
+			start: 19,
+			query: '',
+			negated: false,
+		});
+		expect(
+			queryAt(['```oneline', '#美食 hide-column:价格,@', '```']),
+		).toMatchObject({
+			mode: 'hide',
+			start: 19,
+			query: '',
+			negated: false,
+		});
+	});
+
+	it('does not offer negated suggestions inside hide-column', () => {
+		expect(
+			queryAt(['```oneline', '#美食 hide-column: -@', '```']),
+		).toBeNull();
+	});
 });
 
 describe('ColumnSuggest', () => {
@@ -255,6 +307,100 @@ describe('ColumnSuggest', () => {
 				},
 			],
 			selection: { from: { line: 1, ch: 8 } },
+		});
+	});
+
+	it('inserts a bare column name after hide-column:', () => {
+		const suggest = suggestOf();
+		const line = '#美食 hide-column: @';
+		const { editor, transaction } = editorFor(['```oneline', line, '```']);
+		const info = suggest.onTrigger(
+			{ line: 1, ch: line.length },
+			editor as never,
+			{} as never,
+		);
+		expect(info).toMatchObject({
+			start: { line: 1, ch: 16 },
+			end: { line: 1, ch: 18 },
+			query: '',
+		});
+		const suggestions = suggest.getSuggestions({
+			query: '',
+			editor,
+			start: info?.start,
+			end: info?.end,
+		} as never);
+		const price = suggestions.find(
+			(suggestion) => suggestion.column.name === '价格',
+		);
+		if (!price) {
+			throw new Error('price suggestion not found');
+		}
+		(suggest as unknown as { context: unknown }).context = {
+			start: info?.start,
+			end: info?.end,
+			query: '',
+			editor,
+		};
+
+		suggest.selectSuggestion(price);
+
+		expect(transaction).toHaveBeenCalledWith({
+			changes: [
+				{
+					from: { line: 1, ch: 16 },
+					to: { line: 1, ch: 18 },
+					text: '价格',
+				},
+			],
+			selection: { from: { line: 1, ch: 18 } },
+		});
+	});
+
+	it('inserts a bare column name after a hide-column comma', () => {
+		const suggest = suggestOf();
+		const line = '#美食 hide-column:价格, @';
+		const { editor, transaction } = editorFor(['```oneline', line, '```']);
+		const info = suggest.onTrigger(
+			{ line: 1, ch: line.length },
+			editor as never,
+			{} as never,
+		);
+		expect(info).toMatchObject({
+			start: { line: 1, ch: 19 },
+			end: { line: 1, ch: 21 },
+			query: '',
+		});
+		const suggestions = suggest.getSuggestions({
+			query: '',
+			editor,
+			start: info?.start,
+			end: info?.end,
+		} as never);
+		const rating = suggestions.find(
+			(suggestion) => suggestion.column.name === '评分',
+		);
+		if (!rating) {
+			throw new Error('rating suggestion not found');
+		}
+		(suggest as unknown as { context: unknown }).context = {
+			start: info?.start,
+			end: info?.end,
+			query: '',
+			editor,
+		};
+
+		suggest.selectSuggestion(rating);
+
+		expect(transaction).toHaveBeenCalledWith({
+			changes: [
+				{
+					from: { line: 1, ch: 19 },
+					to: { line: 1, ch: 21 },
+					text: '评分',
+				},
+			],
+			selection: { from: { line: 1, ch: 21 } },
 		});
 	});
 });
