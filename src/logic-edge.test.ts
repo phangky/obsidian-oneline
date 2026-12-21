@@ -227,6 +227,7 @@ describe('filter edge cases', () => {
 			conditions,
 			perPage: 20,
 			hiddenColumnIndexes: [],
+			groupBy: null,
 		};
 	}
 

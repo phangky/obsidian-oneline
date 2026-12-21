@@ -94,6 +94,22 @@ async function renderBlock(
 	return { ...harness, container, block };
 }
 
+function cellText(
+	container: HTMLElement,
+	rowIndex: number,
+	headerText: string,
+): string | undefined {
+	const headers = [...container.querySelectorAll('th')].map(
+		(header) => header.textContent ?? '',
+	);
+	const columnIndex = headers.findIndex((header) => header.includes(headerText));
+	if (columnIndex < 0) {
+		return undefined;
+	}
+	return container.querySelectorAll('tbody tr')[rowIndex]?.children[columnIndex]
+		?.textContent;
+}
+
 function setTableSearch(container: HTMLElement, value: string): void {
 	const input = container.querySelector<HTMLInputElement>(
 		'.oneline-table-search',
@@ -244,6 +260,77 @@ describe('OneLineBlock rendering', () => {
 			'No columns are visible. Adjust hide-column or show the Source column.',
 		);
 		expect(container.querySelector('.oneline-table')).toBeNull();
+		block.onunload();
+	});
+
+	it('groups rows and uses dots for repeated group values', async () => {
+		const { container, block } = await renderBlock('#food group-by:Place');
+		expect(cellText(container, 0, 'Place')).toBe('📍Kuching');
+		expect(cellText(container, 1, 'Place')).toBe('.');
+		expect(cellText(container, 2, 'Place')).toBe('📍KL');
+		block.onunload();
+	});
+
+	it('repeats the group value when a page starts mid-group', async () => {
+		const { container, block } = await renderBlock(
+			'#food group-by:Place per-page:1',
+		);
+		expect(cellText(container, 0, 'Place')).toBe('📍Kuching');
+		const next = [
+			...container.querySelectorAll<HTMLButtonElement>('button'),
+		].find((button) => button.textContent === 'Next');
+		next?.click();
+		await vi.waitFor(() => {
+			expect(container.textContent).toContain('Page 2 / 3');
+			expect(cellText(container, 0, 'Place')).toBe('📍Kuching');
+		});
+		block.onunload();
+	});
+
+	it('uses custom empty and repeated group placeholders', async () => {
+		const content = [
+			'#food | 🍜A | | 💰RM8 | ⭐⭐⭐',
+			'#food | 🍜B | | 💰RM8 | ⭐⭐⭐',
+			'#food | 🍜C | 📍Kuching | 💰RM8 | ⭐⭐⭐',
+		].join('\n');
+		const { container, block } = await renderBlock('#food group-by:Place', {
+			content,
+			settings: { groupEmptyLabel: '💠', groupRepeatLabel: '〃' },
+		});
+		expect(cellText(container, 0, 'Place')).toBe('(💠)');
+		expect(cellText(container, 1, 'Place')).toBe('〃');
+		expect(cellText(container, 2, 'Place')).toBe('📍Kuching');
+		block.onunload();
+	});
+
+	it('uses the localized default empty group label', async () => {
+		const { container, block } = await renderBlock('#food group-by:Place', {
+			content: [
+				'#food | 🍜A | | 💰RM8 | ⭐⭐⭐',
+				'#food | 🍜B | | 💰RM8 | ⭐⭐⭐',
+			].join('\n'),
+		});
+		expect(cellText(container, 0, 'Place')).toBe('(No group)');
+		expect(cellText(container, 1, 'Place')).toBe('.');
+		block.onunload();
+	});
+
+	it('groups by source and auto-shows the source title', async () => {
+		const { container, block } = await renderBlock('#food group-by:source', {
+			settings: { sourceColumn: 'hidden', sourceLabel: 'icon' },
+		});
+		expect(cellText(container, 0, 'Source')).toBe('food');
+		expect(cellText(container, 1, 'Source')).toBe('.');
+		expect(cellText(container, 2, 'Source')).toBe('.');
+		block.onunload();
+	});
+
+	it('keeps a hide-column group target visible', async () => {
+		const { container, block } = await renderBlock(
+			'#food group-by:Place hide-column:Place',
+		);
+		expect(cellText(container, 0, 'Place')).toBe('📍Kuching');
+		expect(cellText(container, 1, 'Place')).toBe('.');
 		block.onunload();
 	});
 
@@ -399,6 +486,27 @@ describe('OneLineBlock rendering', () => {
 		await vi.waitFor(() => {
 			expect(count?.textContent).toBe('3 rows');
 		});
+		block.onunload();
+	});
+
+	it('shows the active group-by next to the result count', async () => {
+		const { container, block } = await renderBlock('#food group-by:Place');
+		const count = container.querySelector('.oneline-table-count');
+		expect(count?.textContent).toBe('3 rows · group-by:Place');
+
+		setTableSearch(container, 'Kuching');
+		await vi.waitFor(() => {
+			expect(count?.textContent).toBe(
+				'2 of 3 rows · group-by:Place',
+			);
+		});
+		block.onunload();
+	});
+
+	it('shows source group-by in the result count', async () => {
+		const { container, block } = await renderBlock('#food group-by:source');
+		const count = container.querySelector('.oneline-table-count');
+		expect(count?.textContent).toBe('3 rows · group-by:source');
 		block.onunload();
 	});
 

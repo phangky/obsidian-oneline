@@ -1,4 +1,5 @@
 import type {
+	GroupByTarget,
 	OneLineIssue,
 	OneLineQuery,
 	QueryCondition,
@@ -14,6 +15,7 @@ type ParsedToken =
 	| { type: 'condition'; condition: QueryCondition }
 	| { type: 'per'; perPage: number }
 	| { type: 'hide'; columnIndexes: number[] }
+	| { type: 'group'; groupBy: GroupByTarget }
 	| null;
 
 export function parseQuery(
@@ -83,6 +85,8 @@ export function parseQuery(
 	let perPage = clampPerPage(defaultPerPage);
 	const conditions: QueryCondition[] = [];
 	const hiddenColumnIndexes = new Set<number>();
+	let groupBy: GroupByTarget | null = null;
+	let groupBySeen = false;
 
 	for (let index = 1; index < tokens.length; index += 1) {
 		const token = tokens[index] ?? '';
@@ -96,9 +100,34 @@ export function parseQuery(
 			for (const columnIndex of parsed.columnIndexes) {
 				hiddenColumnIndexes.add(columnIndex);
 			}
+		} else if (parsed.type === 'group') {
+			if (groupBySeen) {
+				issues.push({
+					code: 'query-group-by',
+					message: { key: 'query.groupByMultiple' },
+					severity: 'warning',
+					tag: schema.tag,
+				});
+				continue;
+			}
+			groupBySeen = true;
+			groupBy = parsed.groupBy;
 		} else {
 			conditions.push(parsed.condition);
 		}
+	}
+
+	if (
+		typeof groupBy === 'number' &&
+		hiddenColumnIndexes.has(groupBy)
+	) {
+		hiddenColumnIndexes.delete(groupBy);
+		issues.push({
+			code: 'query-group-by',
+			message: { key: 'query.groupByHidden' },
+			severity: 'warning',
+			tag: schema.tag,
+		});
 	}
 
 	const query: OneLineQuery = {
@@ -108,6 +137,7 @@ export function parseQuery(
 		hiddenColumnIndexes: [...hiddenColumnIndexes].sort(
 			(left, right) => left - right,
 		),
+		groupBy,
 	};
 	return { query, issues };
 }
@@ -177,6 +207,10 @@ function parseToken(
 		return parseHideColumns(rawValue, negated, schema, issues);
 	}
 
+	if (key.toLowerCase() === 'group-by') {
+		return parseGroupBy(rawValue, negated, schema, issues);
+	}
+
 	if (value.length === 0) {
 		issues.push({
 			code: 'query-condition',
@@ -226,6 +260,50 @@ function parseToken(
 			columnName: column.name,
 		},
 	};
+}
+
+function parseGroupBy(
+	rawValue: string,
+	negated: boolean,
+	schema: TagSchema,
+	issues: OneLineIssue[],
+): ParsedToken {
+	if (negated) {
+		issues.push({
+			code: 'query-group-by',
+			message: { key: 'query.groupByNegated' },
+			severity: 'warning',
+			tag: schema.tag,
+		});
+		return null;
+	}
+	const value = unquote(rawValue.trim());
+	if (value.length === 0) {
+		issues.push({
+			code: 'query-group-by',
+			message: { key: 'query.groupByNoValue' },
+			severity: 'warning',
+			tag: schema.tag,
+		});
+		return null;
+	}
+	if (value.toLowerCase() === 'source') {
+		return { type: 'group', groupBy: 'source' };
+	}
+	const column = schema.columns.find(
+		(candidate) => candidate.name.toLowerCase() === value.toLowerCase(),
+	);
+	if (!column) {
+		issues.push({
+			code: 'query-group-by',
+			message: { key: 'query.groupByUnknown', params: { key: value } },
+			severity: 'warning',
+			tag: schema.tag,
+			column: value,
+		});
+		return null;
+	}
+	return { type: 'group', groupBy: column.index };
 }
 
 function parseHideColumns(

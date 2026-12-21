@@ -209,6 +209,8 @@ describe('expandTriggerBeforeCursor', () => {
 		sourceLabel: 'title',
 		sourceHeader: '',
 		sourceStyle: 'truncate',
+		groupEmptyLabel: '',
+		groupRepeatLabel: '.',
 		profiles: [food],
 		scanMode: 'all',
 		scopeFolders: [],

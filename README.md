@@ -114,6 +114,7 @@ Dashboard. Editing a row in a note updates every dashboard that queries it.
 - Insert new records with editor triggers such as `;trip`.
 - Filter with a small, Obsidian-like query syntax.
 - Hide selected columns per query with `hide-column`.
+- Group rows with `group-by`, using a configurable placeholder for repeated group values.
 - Search the current table without changing the query result.
 - Split long queries across multiple lines with the same AND/OR rules.
 - Suggest column names with `@` while writing a query.
@@ -124,15 +125,6 @@ Dashboard. Editing a row in a note updates every dashboard that queries it.
 - Paginate large tables.
 - Follow Obsidian's language setting (English, Simplified Chinese, Traditional Chinese).
 - Works offline. No network requests, no telemetry.
-
-## Project status
-
-OneLine is a personal project shared in case it is useful to others. Issues
-are welcome; pull requests are reviewed on a best-effort basis, with no promised
-timeline or feature roadmap.
-
-This project was built with AI assistance. Released behavior is covered by
-automated tests and manual testing.
 
 ## Installation
 
@@ -297,7 +289,7 @@ Rules:
   without a space.
 - Add `:left`, `:center`, or `:right` to a column name to set its alignment.
   The suffix is removed from the displayed name and query key.
-- Reserved names: `per-page`, `sort`, `limit`, `hide-column`.
+- Reserved names: `per-page`, `sort`, `limit`, `hide-column`, `group-by`, `source`.
 - Invalid headers are reported in settings and skipped.
 
 ## Triggers
@@ -338,7 +330,7 @@ Put a query in a `oneline` code block:
 
 ````
 ```oneline
-#tag [conditions...] [hide-column:Column1,Column2] [per-page:N]
+#tag [conditions...] [hide-column:Column1,Column2] [group-by:Column] [per-page:N]
 ```
 ````
 
@@ -347,6 +339,14 @@ ignored. The first token must be the tag. A second `#tag` is an error.
 
 The examples below use the `trip` profile from Quick start. The same syntax
 applies to the `food` profile.
+
+### Query directives
+
+| Directive | Purpose | Example |
+|---|---|---|
+| `per-page:N` | Rows per page | `per-page:20` |
+| `hide-column:Column1,Column2` | Hide data columns | `hide-column:Cost(RM),Rating` |
+| `group-by:Column` / `group-by:source` | Group rows by one column or the source note | `group-by:Date`, `group-by:source` |
 
 ### Conditions
 
@@ -360,7 +360,6 @@ applies to the `food` profile.
 | `destination:"Hong Kong" destination:"Las Vegas"` | Same column: OR |
 | `destination:"Hong Kong" -destination:"Las Vegas"` | `-` excludes |
 | `destination:[[Hong Kong]]` | Spaces inside `[[wikilinks]]` are kept |
-| `per-page:50` | 50 rows per page |
 
 Quote values containing spaces, such as `destination:"Hong Kong"`. Matching is
 case-insensitive substring matching. Bare words search every data column but not
@@ -393,6 +392,50 @@ You can also repeat the directive:
   not by `hide-column`.
 - Type `@` after `hide-column:` or after a comma to pick column names from
   suggestions. Selecting a column inserts only its name, without a colon.
+
+### Group rows
+
+Use `group-by` to group rows by one data column or by the built-in source note:
+
+````
+```oneline
+#trip group-by:Date
+#trip group-by:source
+```
+````
+
+The first row of each group shows the group value; subsequent rows in the same
+group show the repeated-group placeholder (`.` by default). The table remains a
+normal Markdown table with ordinary cells.
+
+- Groups appear in the order their values first appear; rows inside a group keep
+  their original order.
+- Only one `group-by` column is allowed; repeats produce a warning.
+- The `group-by` column cannot be hidden. A conflicting `hide-column` is ignored
+  for that column with a warning.
+- Empty group values show `(No group)` by default; customize the text inside the
+  parentheses in **Settings → OneLine → Grouping**.
+- Customize the repeated-group text in the same settings group.
+- When pagination starts in the middle of a group, the first row on the new page
+  shows the group value instead of the repeated placeholder.
+- Use `group-by:source` to group by the source note. The keyword is always
+  `source`, even in non-English interfaces. Groups use the full source path, the
+  first row shows the note title, and the Source column is shown automatically
+  when it is hidden. If the Source label is set to icon, source grouping still
+  shows the note title on the first row.
+- Type `@` after `group-by:` to pick a column name from suggestions; the Source
+  note is offered as a localized option and inserts `source`.
+
+While grouping is active, the result count shows `group-by:Column` or
+`group-by:source`.
+
+Grouping changes only the rendered table: equal values are placed next to each
+other, and repeated group cells show the placeholder text. It does not add HTML
+`colspan`/`rowspan`, inject CSS, or run extra scripts. Source records are not
+modified; the table remains a normal Markdown table. Row order changes so equal
+group values are adjacent.
+
+![Rows grouped by date](assets/screenshots/group-by-date.png)
 
 ### Column suggestions
 
@@ -433,7 +476,7 @@ per-page:20
 
 ## Settings
 
-Settings are grouped into **Tag profiles**, **Table display**, **Source**, **Triggers**, and **Scanning**.
+Settings are grouped into **Tag profiles**, **Table display**, **Grouping (group-by)**, **Source**, **Triggers**, and **Scanning**.
 
 | Setting | Default | Description |
 |---|---|---|
@@ -445,6 +488,8 @@ Settings are grouped into **Tag profiles**, **Table display**, **Source**, **Tri
 | Source: Label | Note title | Note title or Link icon |
 | Source: Title display | Truncate | Truncate long titles, Wrap, or show the Full title |
 | Hide column icons in cells | off | Remove repeated column icons from cells; header icons stay |
+| Grouping: Empty group text | Auto (`No group`) | Used by `group-by` when the group value is empty; text is wrapped in parentheses. Leave empty to follow the interface language |
+| Grouping: Repeated group text | `.` | Used by `group-by` for rows after the first row in the same group |
 | Rows per page | 20 | Choose 10, 20, 30, 50, 100, or 200; `per-page:N` can override |
 | Prefix | `;` | One global symbol; change to `:` if you prefer |
 | Auto-expand | on | Replace a trigger when you type a delimiter |
@@ -457,7 +502,7 @@ editor triggers without re-scanning the vault.
 Folders are chosen with a searchable picker; subfolders are included. If you choose
 **Only these folders** and the list is empty, nothing is scanned until you add one.
 
-## How it works
+## How the index works
 
 - The plugin builds a local index after Obsidian finishes loading.
 - It pre-filters files using Obsidian's metadata cache, then reads only the
@@ -483,7 +528,7 @@ OneLine runs entirely on your device.
 
 The interface follows Obsidian's language setting. English, Simplified Chinese, and Traditional Chinese are supported; other languages fall back to English.
 
-## Limitations (MVP)
+## Limitations
 
 - No sorting, `sort:`, `limit:`, or click-to-sort.
 - No currency, rating, multi-value, or date parsing.
@@ -524,6 +569,21 @@ The interface follows Obsidian's language setting. English, Simplified Chinese, 
 - Wait a moment for the debounce, then reopen the note. You can also press
   **Rebuild index**.
 
+## Project status
+
+OneLine is a personal project shared in case it is useful to others. Issues
+are welcome; pull requests are reviewed on a best-effort basis, with no promised
+timeline or feature roadmap.
+
+This project was built with AI assistance. Released behavior is covered by
+automated tests and manual testing.
+
+## Contributing
+
+Issues and pull requests are welcome. PRs are reviewed on a best-effort basis;
+there is no promised timeline or feature roadmap. Please read
+[CONTRIBUTING.md](CONTRIBUTING.md) first.
+
 ## Development
 
 Requirements: Node.js 22.12 or later.
@@ -544,26 +604,20 @@ To try your local build:
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 
-## Release
+## Release process
 
 1. Update `manifest.json` and `package.json` versions.
 2. Update `versions.json` with the new plugin version and minimum app version.
 3. Commit, then tag with the exact version (no `v` prefix):
 
    ```bash
-   git tag 0.3.0
-   git push origin 0.3.0
+   git tag 0.4.0
+   git push origin 0.4.0
    ```
 
 4. The release workflow builds the plugin and creates a draft GitHub release with
    `main.js`, `manifest.json`, and `styles.css`.
 5. Publish the draft release.
-
-## Contributing
-
-Issues and pull requests are welcome. PRs are reviewed on a best-effort basis;
-there is no promised timeline or feature roadmap. Please read
-[CONTRIBUTING.md](CONTRIBUTING.md) first.
 
 ## License
 

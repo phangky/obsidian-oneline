@@ -5,7 +5,9 @@ import { buildSettingDefinitions } from './settings-definitions';
 import { parseHeader } from './schema';
 import {
 	DEFAULT_SETTINGS,
+	MAX_GROUP_LABEL_LENGTH,
 	clampRowsPerPage,
+	normalizeGroupLabel,
 	isHeaderStyle,
 	isScopeMode,
 	isSourceColumn,
@@ -109,6 +111,21 @@ export class OneLineSettingTab extends PluginSettingTab {
 					return;
 				}
 				next.sourceHeader = value;
+				break;
+			case 'groupEmptyLabel':
+				if (typeof value !== 'string') {
+					return;
+				}
+				next.groupEmptyLabel = normalizeGroupLabel(value, '');
+				break;
+			case 'groupRepeatLabel':
+				if (typeof value !== 'string') {
+					return;
+				}
+				next.groupRepeatLabel = normalizeGroupLabel(
+					value,
+					DEFAULT_SETTINGS.groupRepeatLabel,
+				);
 				break;
 			case 'prefix': {
 				if (typeof value !== 'string') {
@@ -258,6 +275,39 @@ export class OneLineSettingTab extends PluginSettingTab {
 						? clampRowsPerPage(parsed)
 						: DEFAULT_SETTINGS.rowsPerPage;
 					this.scheduleSave({ rowsPerPage });
+				});
+			});
+
+		new Setting(containerEl)
+			.setName(t('settings.grouping.heading'))
+			.setHeading();
+		new Setting(containerEl)
+			.setName(t('settings.groupEmptyLabel.name'))
+			.setDesc(t('settings.groupEmptyLabel.desc'))
+			.addText((text) => {
+				text.setPlaceholder(t('table.emptyGroupDefault'));
+				text.setValue(this.plugin.settings.groupEmptyLabel);
+				text.inputEl.maxLength = MAX_GROUP_LABEL_LENGTH;
+				text.onChange((value) => {
+					this.scheduleSave({
+						groupEmptyLabel: normalizeGroupLabel(value, ''),
+					});
+				});
+			});
+		new Setting(containerEl)
+			.setName(t('settings.groupRepeatLabel.name'))
+			.setDesc(t('settings.groupRepeatLabel.desc'))
+			.addText((text) => {
+				text.setPlaceholder('.');
+				text.setValue(this.plugin.settings.groupRepeatLabel);
+				text.inputEl.maxLength = MAX_GROUP_LABEL_LENGTH;
+				text.onChange((value) => {
+					this.scheduleSave({
+						groupRepeatLabel: normalizeGroupLabel(
+							value,
+							DEFAULT_SETTINGS.groupRepeatLabel,
+						),
+					});
 				});
 			});
 
@@ -642,6 +692,7 @@ export class OneLineSettingTab extends PluginSettingTab {
 			],
 			perPage: 20,
 			hiddenColumnIndexes: [],
+			groupBy: null,
 		};
 		renderTableTitle(preview, query, schema, style);
 	}

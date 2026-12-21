@@ -66,6 +66,8 @@ export interface OneLineSettings {
 	sourceLabel: SourceLabel;
 	sourceHeader: string;
 	sourceStyle: SourceStyle;
+	groupEmptyLabel: string;
+	groupRepeatLabel: string;
 	profiles: TagProfile[];
 	scanMode: ScopeMode;
 	scopeFolders: string[];
@@ -110,11 +112,14 @@ export interface QueryCondition {
 	columnName: string | null;
 }
 
+export type GroupByTarget = number | 'source';
+
 export interface OneLineQuery {
 	tag: string;
 	conditions: QueryCondition[];
 	perPage: number;
 	hiddenColumnIndexes: number[];
+	groupBy: GroupByTarget | null;
 }
 
 export interface QueryParseResult {

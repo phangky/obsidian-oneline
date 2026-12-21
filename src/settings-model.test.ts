@@ -41,6 +41,8 @@ describe('normalizeSettings', () => {
 		expect(settings.sourceLabel).toBe('title');
 		expect(settings.sourceHeader).toBe('');
 		expect(settings.sourceStyle).toBe('truncate');
+		expect(settings.groupEmptyLabel).toBe('');
+		expect(settings.groupRepeatLabel).toBe('.');
 		expect(settings.rowsPerPage).toBe(20);
 		expect(settings.profiles).toEqual([]);
 		expect(settings.scanMode).toBe('all');
@@ -100,6 +102,32 @@ describe('normalizeSettings', () => {
 		expect(profile?.id.length).toBeGreaterThan(0);
 		expect(profile?.trigger).toBe('food');
 		expect(profile?.snippet).toBe('x');
+	});
+
+	it('normalizes grouping labels and falls back to defaults', () => {
+		expect(
+			normalizeSettings({
+				groupEmptyLabel: '  💠  ',
+				groupRepeatLabel: '  〃  ',
+			}),
+		).toMatchObject({
+			groupEmptyLabel: '💠',
+			groupRepeatLabel: '〃',
+		});
+		expect(
+			normalizeSettings({
+				groupEmptyLabel: '   ',
+				groupRepeatLabel: '   ',
+			}),
+		).toMatchObject({
+			groupEmptyLabel: '',
+			groupRepeatLabel: '.',
+		});
+		expect(
+			Array.from(
+				normalizeSettings({ groupEmptyLabel: '💠'.repeat(25) }).groupEmptyLabel,
+			),
+		).toHaveLength(20);
 	});
 });
 

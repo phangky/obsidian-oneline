@@ -40,6 +40,8 @@ const settings: OneLineSettings = {
 	sourceLabel: 'title',
 	sourceHeader: '',
 	sourceStyle: 'truncate',
+	groupEmptyLabel: '',
+	groupRepeatLabel: '.',
 	profiles: [food, unicode],
 	scanMode: 'all',
 	scopeFolders: [],

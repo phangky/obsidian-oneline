@@ -317,6 +317,58 @@ describe('parseQuery', () => {
 			'#food · City:Kuching',
 		);
 	});
+
+	it('parses group-by by name case-insensitively', () => {
+		expect(queryOf('#food group-by:city').query?.groupBy).toBe(1);
+		expect(queryOf('#food group-by:source').query?.groupBy).toBe('source');
+	});
+
+	it('warns about invalid group-by values and keeps the query usable', () => {
+		const empty = queryOf('#food group-by:');
+		expect(empty.query?.groupBy).toBeNull();
+		expect(
+			empty.issues.some((issue) => issue.message.key === 'query.groupByNoValue'),
+		).toBe(true);
+
+		const negated = queryOf('#food -group-by:City');
+		expect(negated.query?.groupBy).toBeNull();
+		expect(
+			negated.issues.some(
+				(issue) => issue.message.key === 'query.groupByNegated',
+			),
+		).toBe(true);
+
+		const unknown = queryOf('#food group-by:Town');
+		expect(unknown.query?.groupBy).toBeNull();
+		expect(
+			unknown.issues.some(
+				(issue) => issue.message.key === 'query.groupByUnknown',
+			),
+		).toBe(true);
+	});
+
+	it('uses only the first group-by and warns about repeats', () => {
+		const result = queryOf('#food group-by:City group-by:Price');
+		expect(result.query?.groupBy).toBe(1);
+		expect(
+			result.issues.some((issue) => issue.message.key === 'query.groupByMultiple'),
+		).toBe(true);
+	});
+
+	it('keeps the group-by column visible when hide-column targets it', () => {
+		const result = queryOf('#food group-by:Price hide-column:Price');
+		expect(result.query?.groupBy).toBe(2);
+		expect(result.query?.hiddenColumnIndexes).toEqual([]);
+		expect(
+			result.issues.some((issue) => issue.message.key === 'query.groupByHidden'),
+		).toBe(true);
+	});
+
+	it('omits group-by from the query title', () => {
+		expect(titleOf('#food group-by:Dish city:Kuching')).toBe(
+			'#food · City:Kuching',
+		);
+	});
 });
 
 describe('formatQueryTitle', () => {

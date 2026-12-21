@@ -111,6 +111,8 @@ describe('declarative settings', () => {
 		expect(serialized).toContain('Tag profiles');
 		expect(serialized).toContain('"key":"titleStyle"');
 		expect(serialized).toContain('"key":"scanMode"');
+		expect(serialized).toContain('"key":"groupEmptyLabel"');
+		expect(serialized).toContain('"key":"groupRepeatLabel"');
 	});
 
 	it('reads and writes settings through control values', async () => {
@@ -128,6 +130,12 @@ describe('declarative settings', () => {
 
 		await tab.setControlValue('rowsPerPage', '999');
 		expect(plugin.settings.rowsPerPage).toBe(200);
+
+		await tab.setControlValue('groupEmptyLabel', '  💠  ');
+		expect(plugin.settings.groupEmptyLabel).toBe('💠');
+
+		await tab.setControlValue('groupRepeatLabel', '   ');
+		expect(plugin.settings.groupRepeatLabel).toBe('.');
 	});
 
 	it('ignores invalid control values', async () => {

@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
+### Added
+
+- Add the `group-by` query directive to group rows by one column, showing the
+  group value on the first row and a configurable placeholder on repeated rows.
+- Support `group-by:source` to group by the source note, showing the note title
+  first and a configurable placeholder on repeated rows.
+- Add settings for the empty-group text (localized inside parentheses) and the
+  repeated-group placeholder.
+- Support `@` column suggestions after `group-by:`, including a localized
+  Source-note option that inserts `source`.
+- Show the active `group-by:Column` or `group-by:source` next to the result
+  count.
+
 ## [0.3.0] - 2026-12-17
 
 ### Added
@@ -86,7 +101,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Local-only indexing with automatic refresh.
   - English, Simplified Chinese, and Traditional Chinese interface.
 
-[Unreleased]: https://github.com/phangky/obsidian-oneline/compare/0.3.0...main
+[Unreleased]: https://github.com/phangky/obsidian-oneline/compare/0.4.0...main
+[0.4.0]: https://github.com/phangky/obsidian-oneline/compare/0.3.0...0.4.0
 [0.3.0]: https://github.com/phangky/obsidian-oneline/compare/0.2.2...0.3.0
 [0.2.2]: https://github.com/phangky/obsidian-oneline/compare/0.2.1...0.2.2
 [0.2.1]: https://github.com/phangky/obsidian-oneline/compare/0.2.0...0.2.1

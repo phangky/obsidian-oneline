@@ -14,6 +14,9 @@ export const en = {
 	'table.countOne': '{{count}} row',
 	'table.searchCount': '{{shown}} of {{total}} rows',
 	'table.searchCountOne': '{{shown}} of {{total}} row',
+	'table.groupedBy': 'group-by:{{column}}',
+	'table.emptyGroupDefault': 'No group',
+	'table.emptyGroup': '({{label}})',
 	'table.searchEmpty': 'No matching rows in this table.',
 	'table.noVisibleColumns':
 		'No columns are visible. Adjust hide-column or show the Source column.',
@@ -84,6 +87,13 @@ export const en = {
 	'settings.sourceStyle.truncate': 'Truncate',
 	'settings.sourceStyle.wrap': 'Wrap',
 	'settings.sourceStyle.full': 'Full name',
+	'settings.grouping.heading': 'Grouping (group-by)',
+	'settings.groupEmptyLabel.name': 'Empty group text',
+	'settings.groupEmptyLabel.desc':
+		'Only used by group-by queries. Text inside the parentheses when the group value is empty. Leave empty to follow the interface language.',
+	'settings.groupRepeatLabel.name': 'Repeated group text',
+	'settings.groupRepeatLabel.desc':
+		'Only used by group-by queries. Text shown for rows after the first row in the same group.',
 	'settings.rows.name': 'Rows per page',
 	'settings.rows.desc':
 		'Choose rows per page. A per-page:N query can override this.',
@@ -195,6 +205,11 @@ export const en = {
 	'query.hideColumnNoValue': 'hide-column needs at least one column name.',
 	'query.hideColumnNegated': 'hide-column cannot be negated.',
 	'query.hideColumnUnknown': 'Unknown column to hide: "{{key}}".',
+	'query.groupByNoValue': 'group-by needs a column name.',
+	'query.groupByNegated': 'group-by cannot be negated.',
+	'query.groupByUnknown': 'Unknown column to group by: "{{key}}".',
+	'query.groupByMultiple': 'Only one group-by column is allowed.',
+	'query.groupByHidden': 'The group-by column cannot be hidden; showing it.',
 	'query.perInvalid': 'Invalid per-page value "{{value}}".',
 	'parse.columnMismatch': 'Expected {{expected}} columns but found {{actual}}.',
 } as const;
@@ -215,6 +230,9 @@ const zhCN: Record<TranslationKey, string> = {
 	'table.countOne': '共 {{count}} 行',
 	'table.searchCount': '显示 {{shown}} / {{total}} 行',
 	'table.searchCountOne': '显示 {{shown}} / {{total}} 行',
+	'table.groupedBy': 'group-by:{{column}}',
+	'table.emptyGroupDefault': '无组别',
+	'table.emptyGroup': '（{{label}}）',
 	'table.searchEmpty': '当前表格没有匹配记录。',
 	'table.noVisibleColumns':
 		'没有可见列。请调整 hide-column，或显示来源列。',
@@ -279,6 +297,13 @@ const zhCN: Record<TranslationKey, string> = {
 	'settings.sourceStyle.truncate': '截断',
 	'settings.sourceStyle.wrap': '换行',
 	'settings.sourceStyle.full': '完整名称',
+	'settings.grouping.heading': '分组（group-by）',
+	'settings.groupEmptyLabel.name': '空分组文字',
+	'settings.groupEmptyLabel.desc':
+		'仅用于 group-by 查询。group 值为空时括号内显示的文字。留空则跟随界面语言。',
+	'settings.groupRepeatLabel.name': '同组重复文字',
+	'settings.groupRepeatLabel.desc':
+		'仅用于 group-by 查询。同一组后续行显示的文字。',
 	'settings.rows.name': '每页条数',
 	'settings.rows.desc': '选择每页条数。可在查询中用 per-page:N 覆盖。',
 	'settings.scanning.heading': '扫描',
@@ -376,6 +401,11 @@ const zhCN: Record<TranslationKey, string> = {
 	'query.hideColumnNoValue': 'hide-column 至少需要一个列名。',
 	'query.hideColumnNegated': 'hide-column 不能使用否定形式。',
 	'query.hideColumnUnknown': '要隐藏的列「{{key}}」不存在。',
+	'query.groupByNoValue': 'group-by 需要一个列名。',
+	'query.groupByNegated': 'group-by 不能使用否定形式。',
+	'query.groupByUnknown': '要分组的列「{{key}}」不存在。',
+	'query.groupByMultiple': '只能指定一个 group-by 列。',
+	'query.groupByHidden': 'group-by 列不能被隐藏，已强制显示。',
 	'query.perInvalid': 'per-page 值「{{value}}」无效。',
 	'parse.columnMismatch': '期望 {{expected}} 列，但找到 {{actual}} 列。',
 };
@@ -394,6 +424,9 @@ const zhTW: Record<TranslationKey, string> = {
 	'table.countOne': '共 {{count}} 列',
 	'table.searchCount': '顯示 {{shown}} / {{total}} 列',
 	'table.searchCountOne': '顯示 {{shown}} / {{total}} 列',
+	'table.groupedBy': 'group-by:{{column}}',
+	'table.emptyGroupDefault': '無組別',
+	'table.emptyGroup': '（{{label}}）',
 	'table.searchEmpty': '目前表格沒有符合的紀錄。',
 	'table.noVisibleColumns':
 		'沒有可見欄。請調整 hide-column，或顯示來源欄。',
@@ -458,6 +491,13 @@ const zhTW: Record<TranslationKey, string> = {
 	'settings.sourceStyle.truncate': '截斷',
 	'settings.sourceStyle.wrap': '換行',
 	'settings.sourceStyle.full': '完整名稱',
+	'settings.grouping.heading': '分組（group-by）',
+	'settings.groupEmptyLabel.name': '空分組文字',
+	'settings.groupEmptyLabel.desc':
+		'僅用於 group-by 查詢。group 值為空時括號內顯示的文字。留空則跟隨介面語言。',
+	'settings.groupRepeatLabel.name': '同組重複文字',
+	'settings.groupRepeatLabel.desc':
+		'僅用於 group-by 查詢。同一組後續列顯示的文字。',
 	'settings.rows.name': '每頁筆數',
 	'settings.rows.desc': '選擇每頁筆數。可在查詢中用 per-page:N 覆寫。',
 	'settings.scanning.heading': '掃描',
@@ -555,6 +595,11 @@ const zhTW: Record<TranslationKey, string> = {
 	'query.hideColumnNoValue': 'hide-column 至少需要一個欄名。',
 	'query.hideColumnNegated': 'hide-column 不能使用否定形式。',
 	'query.hideColumnUnknown': '要隱藏的欄「{{key}}」不存在。',
+	'query.groupByNoValue': 'group-by 需要一個欄名。',
+	'query.groupByNegated': 'group-by 不能使用否定形式。',
+	'query.groupByUnknown': '要分組的欄「{{key}}」不存在。',
+	'query.groupByMultiple': '只能指定一個 group-by 欄。',
+	'query.groupByHidden': 'group-by 欄不能被隱藏，已強制顯示。',
 	'query.perInvalid': 'per-page 值「{{value}}」無效。',
 	'parse.columnMismatch': '期望 {{expected}} 欄，但找到 {{actual}} 欄。',
 };

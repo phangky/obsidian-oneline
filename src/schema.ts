@@ -15,6 +15,8 @@ const RESERVED_COLUMN_NAMES = new Set([
 	'sort',
 	'limit',
 	'hide-column',
+	'group-by',
+	'source',
 ]);
 const COLUMN_WHITESPACE = /[\s\u3000]/u;
 const INVALID_COLUMN_CHARS = /[\s:：|｜]/;

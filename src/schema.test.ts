@@ -84,7 +84,7 @@ describe('parseHeader', () => {
 	});
 
 	it('rejects reserved names', () => {
-		for (const name of ['per-page', 'hide-column']) {
+		for (const name of ['per-page', 'hide-column', 'group-by', 'source']) {
 			const result = parseHeader(`#food | 🍜${name}`);
 			expect(result.schema).toBeNull();
 			expect(

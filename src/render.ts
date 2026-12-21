@@ -1,6 +1,7 @@
 import { MarkdownRenderer, MarkdownRenderChild } from 'obsidian';
 import type OneLinePlugin from './main';
 import { filterRecords, filterRecordsByText } from './filter';
+import { groupRecords } from './group';
 import { t } from './i18n';
 import { paginate } from './pagination';
 import type { PageSlice } from './pagination';
@@ -189,17 +190,30 @@ export class OneLineBlock extends MarkdownRenderChild {
 		if (!element) {
 			return;
 		}
-		if (this.tableSearch.trim().length > 0) {
-			element.setText(
-				t(total === 1 ? 'table.searchCountOne' : 'table.searchCount', {
-					shown,
-					total,
-				}),
-			);
+		const countText =
+			this.tableSearch.trim().length > 0
+				? t(total === 1 ? 'table.searchCountOne' : 'table.searchCount', {
+						shown,
+						total,
+					})
+				: t(total === 1 ? 'table.countOne' : 'table.count', {
+						count: total,
+					});
+		const groupBy = this.currentQuery?.groupBy;
+		if (groupBy === null || groupBy === undefined) {
+			element.setText(countText);
 			return;
 		}
+		const columnName =
+			groupBy === 'source'
+				? 'source'
+				: this.currentSchema?.columns.find(
+						(column) => column.index === groupBy,
+					)?.name;
 		element.setText(
-			t(total === 1 ? 'table.countOne' : 'table.count', { count: total }),
+			columnName
+				? `${countText} · ${t('table.groupedBy', { column: columnName })}`
+				: countText,
 		);
 	}
 
@@ -215,7 +229,8 @@ export class OneLineBlock extends MarkdownRenderChild {
 		resultsEl.empty();
 
 		const filtered = filterRecordsByText(this.queryRecords, this.tableSearch);
-		const page = paginate(filtered, query.perPage, this.currentPage);
+		const grouped = groupRecords(filtered, query.groupBy);
+		const page = paginate(grouped, query.perPage, this.currentPage);
 		this.currentPage = page.page;
 		this.updateResultCount(filtered.length, this.queryRecords.length);
 
@@ -227,11 +242,23 @@ export class OneLineBlock extends MarkdownRenderChild {
 			return;
 		}
 
-		const sourceVisible = this.plugin.settings.sourceColumn !== 'hidden';
+		const groupBySource = query.groupBy === 'source';
+		const sourceVisible =
+			this.plugin.settings.sourceColumn !== 'hidden' || groupBySource;
+		const sourceFirst =
+			this.plugin.settings.sourceColumn === 'first' ||
+			(groupBySource && this.plugin.settings.sourceColumn === 'hidden');
 		const hiddenColumns = new Set(query.hiddenColumnIndexes);
 		const visibleColumns = schema.columns.filter(
-			(column) => !hiddenColumns.has(column.index),
+			(column) =>
+				!hiddenColumns.has(column.index) || column.index === query.groupBy,
 		);
+		const emptyGroupLabel =
+			this.plugin.settings.groupEmptyLabel.trim() ||
+			t('table.emptyGroupDefault');
+		const emptyGroupText = t('table.emptyGroup', { label: emptyGroupLabel });
+		const repeatGroupText =
+			this.plugin.settings.groupRepeatLabel.trim() || '.';
 		if (visibleColumns.length === 0 && !sourceVisible) {
 			resultsEl.createDiv({
 				cls: 'oneline-warning',
@@ -249,7 +276,6 @@ export class OneLineBlock extends MarkdownRenderChild {
 		});
 		const head = table.createEl('thead');
 		const headRow = head.createEl('tr');
-		const sourceFirst = this.plugin.settings.sourceColumn === 'first';
 		const sourceHeader = this.plugin.settings.sourceHeader.trim();
 		const sourceLabel =
 			sourceHeader.length > 0
@@ -269,17 +295,56 @@ export class OneLineBlock extends MarkdownRenderChild {
 		}
 
 		const body = table.createEl('tbody');
-		for (const record of page.items) {
+		for (const [rowIndex, item] of page.items.entries()) {
 			if (generation !== this.renderGeneration) {
 				return;
 			}
+			const record = item.record;
 			const row = body.createEl('tr');
+			const duplicateSource =
+				groupBySource && rowIndex > 0 && !item.groupStart;
+			const sourcePlaceholder = duplicateSource
+				? repeatGroupText
+				: undefined;
 			if (sourceVisible && sourceFirst) {
-				this.createSourceCell(row, record);
+				this.createSourceCell(
+					row,
+					record,
+					sourcePlaceholder,
+					groupBySource,
+				);
 			}
 
 			for (const column of visibleColumns) {
 				const cell = row.createEl('td', { cls: alignmentClass(column) });
+				if (column.index === query.groupBy) {
+					if (rowIndex > 0 && !item.groupStart) {
+						cell.setText(repeatGroupText);
+						continue;
+					}
+					const groupValue = this.plugin.settings.hideCellIcons
+						? stripColumnIcon(item.groupValue, column.icon)
+						: item.groupValue;
+					if (groupValue.trim().length === 0) {
+						cell.setText(emptyGroupText);
+						continue;
+					}
+					try {
+						await MarkdownRenderer.render(
+							this.plugin.app,
+							groupValue,
+							cell,
+							record.sourcePath,
+							contentComponent,
+						);
+					} catch {
+						cell.setText(groupValue);
+					}
+					if (generation !== this.renderGeneration) {
+						return;
+					}
+					continue;
+				}
 				const raw = record.cells[column.index] ?? '';
 				const value = this.plugin.settings.hideCellIcons
 					? stripColumnIcon(raw, column.icon)
@@ -303,7 +368,12 @@ export class OneLineBlock extends MarkdownRenderChild {
 				}
 			}
 			if (sourceVisible && !sourceFirst) {
-				this.createSourceCell(row, record);
+				this.createSourceCell(
+					row,
+					record,
+					sourcePlaceholder,
+					groupBySource,
+				);
 			}
 		}
 
@@ -313,8 +383,17 @@ export class OneLineBlock extends MarkdownRenderChild {
 	private createSourceCell(
 		row: HTMLElement,
 		record: OneLineRecord,
+		placeholder?: string,
+		forceTitle = false,
 	): void {
-		const label = this.plugin.settings.sourceLabel;
+		if (placeholder !== undefined) {
+			const cell = row.createEl('td', { cls: 'oneline-source-cell' });
+			cell.setText(placeholder);
+			return;
+		}
+		const label = forceTitle
+			? 'title'
+			: this.plugin.settings.sourceLabel;
 		const styleClass =
 			label === 'title'
 				? ` oneline-source-cell--${this.plugin.settings.sourceStyle}`
@@ -365,9 +444,9 @@ export class OneLineBlock extends MarkdownRenderChild {
 		this.containerEl.createDiv({ cls: 'oneline-empty', text: message });
 	}
 
-	private renderPagination(
+	private renderPagination<T>(
 		containerEl: HTMLElement,
-		page: PageSlice<OneLineRecord>,
+		page: PageSlice<T>,
 	): void {
 		if (page.pageCount <= 1) {
 			return;

@@ -8,6 +8,7 @@ import type {
 	TFile,
 } from 'obsidian';
 import type OneLinePlugin from './main';
+import { t } from './i18n';
 import type { ColumnDef, TagSchema } from './types';
 
 interface Fence {
@@ -21,7 +22,7 @@ export interface ColumnQueryContext {
 	start: number;
 	query: string;
 	negated: boolean;
-	mode: 'condition' | 'hide';
+	mode: 'condition' | 'hide' | 'group';
 	tag: string;
 	schema: TagSchema;
 }
@@ -29,6 +30,8 @@ export interface ColumnQueryContext {
 export interface ColumnSuggestion {
 	column: ColumnDef;
 	negated: boolean;
+	label?: string;
+	insertText?: string;
 }
 
 const FENCE_OPEN_PATTERN = /^ {0,3}(`{3,}|~{3,})(.*)$/;
@@ -36,6 +39,7 @@ const FENCE_CLOSE_PATTERN = /^ {0,3}(`{3,}|~{3,})\s*$/;
 const TAG_PATTERN = /^#([^\s|｜#]+)/;
 const HIDE_EMPTY_SUFFIX = /(?:^|\s)hide-column:\s*$/iu;
 const HIDE_COMMA_SUFFIX = /(?:^|\s)hide-column:\S*,\s*$/iu;
+const GROUP_EMPTY_SUFFIX = /(?:^|\s)group-by:\s*$/iu;
 
 function hideColumnStart(before: string, atIndex: number): number | null {
 	const prefix = before.slice(0, atIndex);
@@ -44,6 +48,14 @@ function hideColumnStart(before: string, atIndex: number): number | null {
 	}
 	if (HIDE_COMMA_SUFFIX.test(prefix)) {
 		return prefix.lastIndexOf(',') + 1;
+	}
+	return null;
+}
+
+function groupByStart(before: string, atIndex: number): number | null {
+	const prefix = before.slice(0, atIndex);
+	if (GROUP_EMPTY_SUFFIX.test(prefix)) {
+		return prefix.lastIndexOf(':') + 1;
 	}
 	return null;
 }
@@ -146,7 +158,10 @@ export function findColumnQuery(
 		if (previous === '-') {
 			const beforeDash = index > 1 ? before.charAt(index - 2) : '';
 			if (index === 1 || /\s/u.test(beforeDash)) {
-				if (hideColumnStart(before, index - 1) !== null) {
+				if (
+					hideColumnStart(before, index - 1) !== null ||
+					groupByStart(before, index - 1) !== null
+				) {
 					continue;
 				}
 				found = index - 1;
@@ -156,11 +171,17 @@ export function findColumnQuery(
 			}
 		} else {
 			const hideStart = hideColumnStart(before, index);
+			const groupStart = groupByStart(before, index);
 			if (hideStart !== null) {
 				found = hideStart;
 				foundAt = index;
 				negated = false;
 				mode = 'hide';
+			} else if (groupStart !== null) {
+				found = groupStart;
+				foundAt = index;
+				negated = false;
+				mode = 'group';
 			} else if (index === 0 || /\s/u.test(previous)) {
 				found = index;
 				foundAt = index;
@@ -315,12 +336,28 @@ export class ColumnSuggest extends EditorSuggest<ColumnSuggestion> {
 			return [];
 		}
 		const query = context.query.toLowerCase();
-		return found.schema.columns
+		const suggestions: ColumnSuggestion[] = found.schema.columns
 			.filter((column) => column.name.toLowerCase().includes(query))
 			.map((column) => ({
 				column,
 				negated: found.negated,
 			}));
+		if (found.mode === 'group') {
+			const sourceLabel = t('table.source');
+			if (
+				query.length === 0 ||
+				'source'.includes(query) ||
+				sourceLabel.toLowerCase().includes(query)
+			) {
+				suggestions.push({
+					column: { icon: '🔗', name: 'source', index: -1, align: 'left' },
+					negated: false,
+					label: sourceLabel,
+					insertText: 'source',
+				});
+			}
+		}
+		return suggestions;
 	}
 
 	renderSuggestion(suggestion: ColumnSuggestion, el: HTMLElement): void {
@@ -330,7 +367,7 @@ export class ColumnSuggest extends EditorSuggest<ColumnSuggestion> {
 			: '';
 		el.createDiv({
 			cls: 'oneline-suggest-label',
-			text: `${icon}${suggestion.column.name}`,
+			text: `${icon}${suggestion.label ?? suggestion.column.name}`,
 		});
 	}
 
@@ -350,10 +387,11 @@ export class ColumnSuggest extends EditorSuggest<ColumnSuggestion> {
 		if (!found) {
 			return;
 		}
+		const columnName = suggestion.insertText ?? suggestion.column.name;
 		const insert =
-			found.mode === 'hide'
-				? suggestion.column.name
-				: `${found.negated ? '-' : ''}${suggestion.column.name}:`;
+			found.mode === 'hide' || found.mode === 'group'
+				? columnName
+				: `${found.negated ? '-' : ''}${columnName}:`;
 		const from = { line: context.start.line, ch: found.start };
 		const cursor = { line: from.line, ch: from.ch + insert.length };
 		context.editor.transaction({

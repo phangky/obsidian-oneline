@@ -131,6 +131,30 @@ export function buildSettingDefinitions(
 		},
 		{
 			type: 'group',
+			heading: t('settings.grouping.heading'),
+			items: [
+				{
+					name: t('settings.groupEmptyLabel.name'),
+					desc: t('settings.groupEmptyLabel.desc'),
+					control: {
+						type: 'text',
+						key: 'groupEmptyLabel',
+						placeholder: t('table.emptyGroupDefault'),
+					},
+				},
+				{
+					name: t('settings.groupRepeatLabel.name'),
+					desc: t('settings.groupRepeatLabel.desc'),
+					control: {
+						type: 'text',
+						key: 'groupRepeatLabel',
+						placeholder: '.',
+					},
+				},
+			],
+		},
+		{
+			type: 'group',
 			heading: t('settings.source.heading'),
 			items: [
 				{

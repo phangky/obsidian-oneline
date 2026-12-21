@@ -183,6 +183,39 @@ describe('findColumnQuery', () => {
 			queryAt(['```oneline', '#美食 hide-column: -@', '```']),
 		).toBeNull();
 	});
+
+	it('detects group-by suggestion mode', () => {
+		expect(
+			queryAt(['```oneline', '#美食 group-by: @', '```']),
+		).toMatchObject({
+			mode: 'group',
+			start: 13,
+			query: '',
+			negated: false,
+		});
+		expect(
+			queryAt(['```oneline', '#美食 group-by:@', '```']),
+		).toMatchObject({
+			mode: 'group',
+			start: 13,
+			query: '',
+			negated: false,
+		});
+		expect(
+			queryAt(['```oneline', '#美食 group-by: @菜', '```']),
+		).toMatchObject({
+			mode: 'group',
+			start: 13,
+			query: '菜',
+			negated: false,
+		});
+	});
+
+	it('does not offer negated suggestions inside group-by', () => {
+		expect(
+			queryAt(['```oneline', '#美食 group-by: -@', '```']),
+		).toBeNull();
+	});
 });
 
 describe('ColumnSuggest', () => {
@@ -401,6 +434,96 @@ describe('ColumnSuggest', () => {
 				},
 			],
 			selection: { from: { line: 1, ch: 21 } },
+		});
+	});
+
+	it('inserts a bare column name after group-by:', () => {
+		const suggest = suggestOf();
+		const line = '#美食 group-by: @';
+		const { editor, transaction } = editorFor(['```oneline', line, '```']);
+		const info = suggest.onTrigger(
+			{ line: 1, ch: line.length },
+			editor as never,
+			{} as never,
+		);
+		expect(info).toMatchObject({
+			start: { line: 1, ch: 13 },
+			end: { line: 1, ch: 15 },
+			query: '',
+		});
+		const suggestions = suggest.getSuggestions({
+			query: '',
+			editor,
+			start: info?.start,
+			end: info?.end,
+		} as never);
+		const dish = suggestions.find(
+			(suggestion) => suggestion.column.name === '菜名',
+		);
+		if (!dish) {
+			throw new Error('dish suggestion not found');
+		}
+		(suggest as unknown as { context: unknown }).context = {
+			start: info?.start,
+			end: info?.end,
+			query: '',
+			editor,
+		};
+
+		suggest.selectSuggestion(dish);
+
+		expect(transaction).toHaveBeenCalledWith({
+			changes: [
+				{
+					from: { line: 1, ch: 13 },
+					to: { line: 1, ch: 15 },
+					text: '菜名',
+				},
+			],
+			selection: { from: { line: 1, ch: 15 } },
+		});
+	});
+
+	it('offers and inserts the special source option after group-by:', () => {
+		const suggest = suggestOf();
+		const line = '#美食 group-by: @';
+		const { editor, transaction } = editorFor(['```oneline', line, '```']);
+		const info = suggest.onTrigger(
+			{ line: 1, ch: line.length },
+			editor as never,
+			{} as never,
+		);
+		const suggestions = suggest.getSuggestions({
+			query: '',
+			editor,
+			start: info?.start,
+			end: info?.end,
+		} as never);
+		const source = suggestions.find(
+			(suggestion) => suggestion.insertText === 'source',
+		);
+		if (!source) {
+			throw new Error('source suggestion not found');
+		}
+		expect(source.label).toBe('Source');
+		(suggest as unknown as { context: unknown }).context = {
+			start: info?.start,
+			end: info?.end,
+			query: '',
+			editor,
+		};
+
+		suggest.selectSuggestion(source);
+
+		expect(transaction).toHaveBeenCalledWith({
+			changes: [
+				{
+					from: { line: 1, ch: 13 },
+					to: { line: 1, ch: 15 },
+					text: 'source',
+				},
+			],
+			selection: { from: { line: 1, ch: 19 } },
 		});
 	});
 });

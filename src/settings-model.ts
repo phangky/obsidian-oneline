@@ -136,11 +136,26 @@ export const DEFAULT_SETTINGS: OneLineSettings = {
 	sourceLabel: 'title',
 	sourceHeader: '',
 	sourceStyle: 'truncate',
+	groupEmptyLabel: '',
+	groupRepeatLabel: '.',
 	profiles: [],
 	scanMode: 'all',
 	scopeFolders: [],
 	rowsPerPage: DEFAULT_PER_PAGE,
 };
+
+export const MAX_GROUP_LABEL_LENGTH = 20;
+
+export function normalizeGroupLabel(value: unknown, fallback: string): string {
+	if (typeof value !== 'string') {
+		return fallback;
+	}
+	const trimmed = value.trim();
+	if (trimmed.length === 0) {
+		return fallback;
+	}
+	return Array.from(trimmed).slice(0, MAX_GROUP_LABEL_LENGTH).join('');
+}
 
 export interface ProfileValidation {
 	errors: Message[];
@@ -195,6 +210,11 @@ export function normalizeSettings(data: unknown): OneLineSettings {
 		typeof source.sourceHeader === 'string'
 			? source.sourceHeader.trim()
 			: DEFAULT_SETTINGS.sourceHeader;
+	const groupEmptyLabel = normalizeGroupLabel(source.groupEmptyLabel, '');
+	const groupRepeatLabel = normalizeGroupLabel(
+		source.groupRepeatLabel,
+		DEFAULT_SETTINGS.groupRepeatLabel,
+	);
 	const legacyInclude = normalizeFolders(source.includeFolders);
 	const legacyExclude = normalizeFolders(source.excludeFolders);
 	const scanMode: ScopeMode = isScopeMode(source.scanMode)
@@ -227,6 +247,8 @@ export function normalizeSettings(data: unknown): OneLineSettings {
 		sourceLabel,
 		sourceHeader,
 		sourceStyle,
+		groupEmptyLabel,
+		groupRepeatLabel,
 		profiles,
 		scanMode,
 		scopeFolders,
