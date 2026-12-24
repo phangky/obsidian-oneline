@@ -40,6 +40,7 @@ const settings: OneLineSettings = {
 	sourceLabel: 'title',
 	sourceHeader: '',
 	sourceStyle: 'truncate',
+	totalRowStyle: 'normal',
 	groupEmptyLabel: '',
 	groupRepeatLabel: '.',
 	profiles: [food, unicode],

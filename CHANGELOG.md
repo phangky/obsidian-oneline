@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-24
+
+### Added
+
+- Add the `:sum` column header modifier to sum strict integer/decimal values in
+  one or more columns and show a total row on the last page.
+- Warn about non-numeric cells excluded from `:sum` totals.
+- Warn when a `group-by` column also has `:sum`; grouping takes precedence and
+  the conflicting `:sum` is ignored.
+- Add a Total row style setting to choose Normal or Bold (default: Bold).
+
+### Changed
+
+- Document all table-header modifiers in the README and clarify grouping,
+  summation, and source-column behavior.
+
 ## [0.4.0] - 2026-12-22
 
 ### Added
@@ -101,7 +117,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Local-only indexing with automatic refresh.
   - English, Simplified Chinese, and Traditional Chinese interface.
 
-[Unreleased]: https://github.com/phangky/obsidian-oneline/compare/0.4.0...main
+[Unreleased]: https://github.com/phangky/obsidian-oneline/compare/0.5.0...main
+[0.5.0]: https://github.com/phangky/obsidian-oneline/compare/0.4.0...0.5.0
 [0.4.0]: https://github.com/phangky/obsidian-oneline/compare/0.3.0...0.4.0
 [0.3.0]: https://github.com/phangky/obsidian-oneline/compare/0.2.2...0.3.0
 [0.2.2]: https://github.com/phangky/obsidian-oneline/compare/0.2.1...0.2.2

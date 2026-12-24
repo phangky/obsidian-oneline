@@ -8,6 +8,8 @@ export type HeaderStyle = 'continuous' | 'segmented' | 'minimal' | 'plain';
 
 export type SourceStyle = 'truncate' | 'wrap' | 'full';
 
+export type TotalStyle = 'normal' | 'bold';
+
 export type SourceColumn = 'hidden' | 'first' | 'last';
 
 export type SourceLabel = 'title' | 'icon';
@@ -39,6 +41,7 @@ export interface ColumnDef {
 	name: string;
 	index: number;
 	align: ColumnAlignment;
+	summarize?: boolean;
 }
 
 export interface TagSchema {
@@ -66,6 +69,7 @@ export interface OneLineSettings {
 	sourceLabel: SourceLabel;
 	sourceHeader: string;
 	sourceStyle: SourceStyle;
+	totalRowStyle: TotalStyle;
 	groupEmptyLabel: string;
 	groupRepeatLabel: string;
 	profiles: TagProfile[];

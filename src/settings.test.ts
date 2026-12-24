@@ -113,6 +113,7 @@ describe('declarative settings', () => {
 		expect(serialized).toContain('"key":"scanMode"');
 		expect(serialized).toContain('"key":"groupEmptyLabel"');
 		expect(serialized).toContain('"key":"groupRepeatLabel"');
+		expect(serialized).toContain('"key":"totalRowStyle"');
 	});
 
 	it('reads and writes settings through control values', async () => {
@@ -136,6 +137,12 @@ describe('declarative settings', () => {
 
 		await tab.setControlValue('groupRepeatLabel', '   ');
 		expect(plugin.settings.groupRepeatLabel).toBe('.');
+
+		await tab.setControlValue('totalRowStyle', 'normal');
+		expect(plugin.settings.totalRowStyle).toBe('normal');
+
+		await tab.setControlValue('totalRowStyle', 'bold');
+		expect(plugin.settings.totalRowStyle).toBe('bold');
 	});
 
 	it('ignores invalid control values', async () => {

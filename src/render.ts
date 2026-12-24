@@ -3,6 +3,8 @@ import type OneLinePlugin from './main';
 import { filterRecords, filterRecordsByText } from './filter';
 import { groupRecords } from './group';
 import { t } from './i18n';
+import { summarizeColumn } from './sum';
+import type { ColumnSummary } from './sum';
 import { paginate } from './pagination';
 import type { PageSlice } from './pagination';
 import { parseQuery } from './query';
@@ -259,6 +261,35 @@ export class OneLineBlock extends MarkdownRenderChild {
 		const emptyGroupText = t('table.emptyGroup', { label: emptyGroupLabel });
 		const repeatGroupText =
 			this.plugin.settings.groupRepeatLabel.trim() || '.';
+		const summaries = new Map<number, ColumnSummary>();
+		const sumIssues: OneLineIssue[] = [];
+		for (const column of visibleColumns) {
+			if (
+				column.summarize !== true ||
+				column.index === query.groupBy
+			) {
+				continue;
+			}
+			const summary = summarizeColumn(filtered, column);
+			summaries.set(column.index, summary);
+			for (const ignored of summary.ignored) {
+				sumIssues.push({
+					code: 'sum-non-numeric',
+					message: {
+						key: 'sum.nonNumeric',
+						params: { value: ignored.raw, column: column.name },
+					},
+					severity: 'warning',
+					tag: query.tag,
+					sourcePath: ignored.record.sourcePath,
+					line: ignored.record.line,
+					column: column.name,
+				});
+			}
+		}
+		if (sumIssues.length > 0) {
+			this.renderIssues(sumIssues, resultsEl);
+		}
 		if (visibleColumns.length === 0 && !sourceVisible) {
 			resultsEl.createDiv({
 				cls: 'oneline-warning',
@@ -377,7 +408,91 @@ export class OneLineBlock extends MarkdownRenderChild {
 			}
 		}
 
+		if (page.page === page.pageCount - 1 && summaries.size > 0) {
+			await this.renderTotalRow(
+				body,
+				visibleColumns,
+				sourceVisible,
+				sourceFirst,
+				summaries,
+				contentComponent,
+				generation,
+			);
+		}
+
 		this.renderPagination(resultsEl, page);
+	}
+
+	private async renderTotalRow(
+		body: HTMLElement,
+		columns: readonly ColumnDef[],
+		sourceVisible: boolean,
+		sourceFirst: boolean,
+		summaries: ReadonlyMap<number, ColumnSummary>,
+		contentComponent: MarkdownRenderChild,
+		generation: number,
+	): Promise<void> {
+		const label = t('table.total');
+		const nonSumColumn = columns.find((column) => column.summarize !== true);
+		const labelInSource = sourceVisible && nonSumColumn === undefined;
+		const firstSumColumn = columns.find((column) => summaries.has(column.index));
+		const inlineLabelColumnIndex =
+			!sourceVisible && nonSumColumn === undefined
+				? (firstSumColumn?.index ?? null)
+				: null;
+		const row = body.createEl('tr');
+		const fillCell = async (
+			cell: HTMLElement,
+			text: string,
+		): Promise<void> => {
+			if (text.length === 0) {
+				return;
+			}
+			if (this.plugin.settings.totalRowStyle !== 'bold') {
+				cell.setText(text);
+				return;
+			}
+			try {
+				await MarkdownRenderer.render(
+					this.plugin.app,
+					`**${text}**`,
+					cell,
+					'',
+					contentComponent,
+				);
+			} catch {
+				cell.setText(text);
+			}
+		};
+		const createSourceTotalCell = async (): Promise<void> => {
+			const cell = row.createEl('td', { cls: 'oneline-source-cell' });
+			if (labelInSource) {
+				await fillCell(cell, label);
+			}
+		};
+		if (sourceVisible && sourceFirst) {
+			await createSourceTotalCell();
+		}
+		for (const column of columns) {
+			const cell = row.createEl('td', { cls: alignmentClass(column) });
+			const summary = summaries.get(column.index);
+			let text = '';
+			if (nonSumColumn?.index === column.index) {
+				text = label;
+			} else if (summary) {
+				text =
+					inlineLabelColumnIndex === column.index
+						? `${label}: ${summary.display}`
+						: summary.display;
+			}
+			await fillCell(cell, text);
+			if (generation !== this.renderGeneration) {
+				return;
+			}
+		}
+		if (sourceVisible && !sourceFirst) {
+			await createSourceTotalCell();
+		}
 	}
 
 	private createSourceCell(
@@ -424,11 +539,14 @@ export class OneLineBlock extends MarkdownRenderChild {
 		return [...queryIssues, ...recordIssues];
 	}
 
-	private renderIssues(issues: OneLineIssue[]): void {
+	private renderIssues(
+		issues: OneLineIssue[],
+		containerEl: HTMLElement = this.containerEl,
+	): void {
 		if (issues.length === 0) {
 			return;
 		}
-		const box = this.containerEl.createDiv({ cls: 'oneline-warning' });
+		const box = containerEl.createDiv({ cls: 'oneline-warning' });
 		const list = box.createEl('ul');
 		for (const issue of issues.slice(0, MAX_WARNINGS)) {
 			list.createEl('li', { text: formatIssue(issue) });

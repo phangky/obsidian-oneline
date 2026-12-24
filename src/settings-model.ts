@@ -12,6 +12,7 @@ import type {
 	TagProfile,
 	TagSchema,
 	TitleStyle,
+	TotalStyle,
 } from './types';
 
 export const TITLE_STYLES: readonly TitleStyle[] = [
@@ -39,6 +40,15 @@ export function isHeaderStyle(value: unknown): value is HeaderStyle {
 	return (
 		typeof value === 'string' &&
 		(HEADER_STYLES as readonly string[]).includes(value)
+	);
+}
+
+export const TOTAL_STYLES: readonly TotalStyle[] = ['normal', 'bold'];
+
+export function isTotalStyle(value: unknown): value is TotalStyle {
+	return (
+		typeof value === 'string' &&
+		(TOTAL_STYLES as readonly string[]).includes(value)
 	);
 }
 
@@ -136,6 +146,7 @@ export const DEFAULT_SETTINGS: OneLineSettings = {
 	sourceLabel: 'title',
 	sourceHeader: '',
 	sourceStyle: 'truncate',
+	totalRowStyle: 'bold',
 	groupEmptyLabel: '',
 	groupRepeatLabel: '.',
 	profiles: [],
@@ -210,6 +221,9 @@ export function normalizeSettings(data: unknown): OneLineSettings {
 		typeof source.sourceHeader === 'string'
 			? source.sourceHeader.trim()
 			: DEFAULT_SETTINGS.sourceHeader;
+	const totalRowStyle: TotalStyle = isTotalStyle(source.totalRowStyle)
+		? source.totalRowStyle
+		: DEFAULT_SETTINGS.totalRowStyle;
 	const groupEmptyLabel = normalizeGroupLabel(source.groupEmptyLabel, '');
 	const groupRepeatLabel = normalizeGroupLabel(
 		source.groupRepeatLabel,
@@ -247,6 +261,7 @@ export function normalizeSettings(data: unknown): OneLineSettings {
 		sourceLabel,
 		sourceHeader,
 		sourceStyle,
+		totalRowStyle,
 		groupEmptyLabel,
 		groupRepeatLabel,
 		profiles,

@@ -115,6 +115,7 @@ Dashboard. Editing a row in a note updates every dashboard that queries it.
 - Filter with a small, Obsidian-like query syntax.
 - Hide selected columns per query with `hide-column`.
 - Group rows with `group-by`, using a configurable placeholder for repeated group values.
+- Sum numeric columns with `:sum` and show a total row on the last page.
 - Search the current table without changing the query result.
 - Split long queries across multiple lines with the same AND/OR rules.
 - Suggest column names with `@` while writing a query.
@@ -287,10 +288,51 @@ Rules:
 - Column names cannot contain spaces, `:` / `：`, `|` / `｜`, and must be unique
   within a tag. Use `Cost(RM)`, not `Cost (RM)`; keep the unit in the header
   without a space.
-- Add `:left`, `:center`, or `:right` to a column name to set its alignment.
-  The suffix is removed from the displayed name and query key.
 - Reserved names: `per-page`, `sort`, `limit`, `hide-column`, `group-by`, `source`.
 - Invalid headers are reported in settings and skipped.
+
+Supported table-header modifiers:
+
+| Modifier | Effect | Example |
+| --- | --- | --- |
+| `:left` | Left-align the column | `Dish:left` |
+| `:center` | Center-align the column | `Place:center` |
+| `:right` | Right-align the column | `Price:right` |
+| `:sum` | Sum strict numeric values in the column and show a total row | `Price:right:sum` |
+
+Modifiers are removed from the displayed name and query key. `:sum` combines
+with alignment in either order; `:right:sum` is recommended. See
+[Sum columns](#sum-columns) for the summation rules.
+
+### Sum columns
+
+Add `:sum` to one or more numeric columns to append a total row:
+
+```
+#trip | 🌍Destination | 📅Date | 💰Cost(RM):right:sum | ⭐Rating
+```
+
+All sums share one total row. Its label is localized (`Total`, `总数`, `總數`).
+Set **Settings → OneLine → Table display → Total row style** to Normal or
+Bold.
+
+- Only strict integers and decimals are summed. A configured column icon is
+  removed before parsing, but `RM1200`, `$1200`, `B1200`, and `1,200` are not
+  recognized as numbers.
+- Empty cells are skipped. Other non-numeric cells are excluded from the sum and
+  reported with a warning.
+- Sums use the current query and table-search results, not just the current page.
+- The total row is shown only on the last page; without pagination it appears at
+  the bottom of the table.
+- A `:sum` column hidden by `hide-column` is not included. If every sum column is
+  hidden, no total row is shown.
+- With `group-by`, the total is an overall total, not a per-group subtotal.
+- The `group-by` column cannot also be summed. Its `:sum` is ignored with a
+  warning, while other `:sum` columns still work.
+- The total label is placed in the first non-sum data column. If all data columns
+  are summed, it may appear inline as `Total: value` in a sum cell.
+- The total row is a normal Markdown table row; it uses no HTML
+  `colspan`/`rowspan` and no custom CSS.
 
 ## Triggers
 
@@ -409,10 +451,13 @@ group show the repeated-group placeholder (`.` by default). The table remains a
 normal Markdown table with ordinary cells.
 
 - Groups appear in the order their values first appear; rows inside a group keep
-  their original order.
+  their original order. Grouping reorders rows to bring equal values together; it
+  is not a sort.
 - Only one `group-by` column is allowed; repeats produce a warning.
 - The `group-by` column cannot be hidden. A conflicting `hide-column` is ignored
   for that column with a warning.
+- The `group-by` column cannot also be summed. Grouping takes precedence: its
+  `:sum` is ignored with a warning, while other `:sum` columns still work.
 - Empty group values show `(No group)` by default; customize the text inside the
   parentheses in **Settings → OneLine → Grouping**.
 - Customize the repeated-group text in the same settings group.
@@ -422,7 +467,10 @@ normal Markdown table with ordinary cells.
   `source`, even in non-English interfaces. Groups use the full source path, the
   first row shows the note title, and the Source column is shown automatically
   when it is hidden. If the Source label is set to icon, source grouping still
-  shows the note title on the first row.
+  shows the note title on the first row. Notes with the same title in different
+  folders remain separate groups.
+- `source` is a reserved column name (case-insensitive). A profile with a data
+  column named Source must rename that column.
 - Type `@` after `group-by:` to pick a column name from suggestions; the Source
   note is offered as a localized option and inserts `source`.
 
@@ -490,6 +538,7 @@ Settings are grouped into **Tag profiles**, **Table display**, **Grouping (group
 | Hide column icons in cells | off | Remove repeated column icons from cells; header icons stay |
 | Grouping: Empty group text | Auto (`No group`) | Used by `group-by` when the group value is empty; text is wrapped in parentheses. Leave empty to follow the interface language |
 | Grouping: Repeated group text | `.` | Used by `group-by` for rows after the first row in the same group |
+| Total row style | Bold | Normal or Bold for the `:sum` total row |
 | Rows per page | 20 | Choose 10, 20, 30, 50, 100, or 200; `per-page:N` can override |
 | Prefix | `;` | One global symbol; change to `:` if you prefer |
 | Auto-expand | on | Replace a trigger when you type a delimiter |

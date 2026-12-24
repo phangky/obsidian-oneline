@@ -21,20 +21,30 @@ const RESERVED_COLUMN_NAMES = new Set([
 const COLUMN_WHITESPACE = /[\s\u3000]/u;
 const INVALID_COLUMN_CHARS = /[\s:：|｜]/;
 const TAG_NAME_PATTERN = /^#([^\s|｜#]+)$/;
-const ALIGNMENT_PATTERN = /:(left|center|right)$/iu;
+const COLUMN_MODIFIER_PATTERN = /:(left|center|right|sum)$/iu;
 
-function splitColumnAlignment(name: string): {
+function parseColumnModifiers(name: string): {
 	name: string;
 	align: ColumnAlignment;
+	summarize: boolean;
 } {
-	const match = ALIGNMENT_PATTERN.exec(name);
-	if (!match) {
-		return { name, align: 'left' };
+	let base = name;
+	let align: ColumnAlignment = 'left';
+	let summarize = false;
+	while (true) {
+		const match = COLUMN_MODIFIER_PATTERN.exec(base);
+		if (!match) {
+			break;
+		}
+		const modifier = (match[1] ?? '').toLowerCase();
+		base = base.slice(0, match.index);
+		if (modifier === 'sum') {
+			summarize = true;
+		} else {
+			align = modifier as ColumnAlignment;
+		}
 	}
-	return {
-		name: name.slice(0, match.index),
-		align: (match[1] ?? 'left').toLowerCase() as ColumnAlignment,
-	};
+	return { name: base, align, summarize };
 }
 
 export function parseHeader(header: string): HeaderParseResult {	const issues: OneLineIssue[] = [];
@@ -83,7 +93,7 @@ export function parseHeader(header: string): HeaderParseResult {	const issues: O
 		}
 
 		const { icon, name: rawName } = splitIconAndName(raw);
-		const { name, align } = splitColumnAlignment(rawName);
+		const { name, align, summarize } = parseColumnModifiers(rawName);
 		if (name.length === 0) {
 			issues.push({
 				code: 'column-name',
@@ -144,7 +154,13 @@ export function parseHeader(header: string): HeaderParseResult {	const issues: O
 		}
 
 		seen.set(key, columnNumber);
-		columns.push({ icon, name, index, align });
+		columns.push({
+			icon,
+			name,
+			index,
+			align,
+			...(summarize ? { summarize: true } : {}),
+		});
 	}
 
 	if (issues.length > 0) {

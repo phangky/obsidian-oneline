@@ -15,6 +15,9 @@ export const en = {
 	'table.searchCount': '{{shown}} of {{total}} rows',
 	'table.searchCountOne': '{{shown}} of {{total}} row',
 	'table.groupedBy': 'group-by:{{column}}',
+	'table.total': 'Total',
+	'sum.nonNumeric':
+		'{{value}} is not numeric and was excluded from the {{column}} total.',
 	'table.emptyGroupDefault': 'No group',
 	'table.emptyGroup': '({{label}})',
 	'table.searchEmpty': 'No matching rows in this table.',
@@ -97,6 +100,11 @@ export const en = {
 	'settings.rows.name': 'Rows per page',
 	'settings.rows.desc':
 		'Choose rows per page. A per-page:N query can override this.',
+	'settings.totalStyle.name': 'Total row style',
+	'settings.totalStyle.desc':
+		'Choose whether the :sum total row uses normal or bold text.',
+	'settings.totalStyle.normal': 'Normal',
+	'settings.totalStyle.bold': 'Bold',
 	'settings.scanning.heading': 'Scanning',
 	'settings.scope.name': 'Scan scope',
 	'settings.scope.desc': 'Choose which folders OneLine scans.',
@@ -210,6 +218,8 @@ export const en = {
 	'query.groupByUnknown': 'Unknown column to group by: "{{key}}".',
 	'query.groupByMultiple': 'Only one group-by column is allowed.',
 	'query.groupByHidden': 'The group-by column cannot be hidden; showing it.',
+	'query.groupBySumConflict':
+		'Column "{{column}}" cannot be used for both group-by and :sum; its :sum is ignored.',
 	'query.perInvalid': 'Invalid per-page value "{{value}}".',
 	'parse.columnMismatch': 'Expected {{expected}} columns but found {{actual}}.',
 } as const;
@@ -231,6 +241,8 @@ const zhCN: Record<TranslationKey, string> = {
 	'table.searchCount': '显示 {{shown}} / {{total}} 行',
 	'table.searchCountOne': '显示 {{shown}} / {{total}} 行',
 	'table.groupedBy': 'group-by:{{column}}',
+	'table.total': '总数',
+	'sum.nonNumeric': '「{{value}}」不是数字，已从 {{column}} 合计中忽略。',
 	'table.emptyGroupDefault': '无组别',
 	'table.emptyGroup': '（{{label}}）',
 	'table.searchEmpty': '当前表格没有匹配记录。',
@@ -306,6 +318,10 @@ const zhCN: Record<TranslationKey, string> = {
 		'仅用于 group-by 查询。同一组后续行显示的文字。',
 	'settings.rows.name': '每页条数',
 	'settings.rows.desc': '选择每页条数。可在查询中用 per-page:N 覆盖。',
+	'settings.totalStyle.name': '总分行样式',
+	'settings.totalStyle.desc': '选择 :sum 总数行使用普通文字还是加粗文字。',
+	'settings.totalStyle.normal': '普通',
+	'settings.totalStyle.bold': '加粗',
 	'settings.scanning.heading': '扫描',
 	'settings.scope.name': '扫描范围',
 	'settings.scope.desc': '选择 OneLine 扫描哪些文件夹。',
@@ -406,6 +422,8 @@ const zhCN: Record<TranslationKey, string> = {
 	'query.groupByUnknown': '要分组的列「{{key}}」不存在。',
 	'query.groupByMultiple': '只能指定一个 group-by 列。',
 	'query.groupByHidden': 'group-by 列不能被隐藏，已强制显示。',
+	'query.groupBySumConflict':
+		'列「{{column}}」不能同时用于 group-by 和 :sum；已忽略该列的 :sum。',
 	'query.perInvalid': 'per-page 值「{{value}}」无效。',
 	'parse.columnMismatch': '期望 {{expected}} 列，但找到 {{actual}} 列。',
 };
@@ -425,6 +443,8 @@ const zhTW: Record<TranslationKey, string> = {
 	'table.searchCount': '顯示 {{shown}} / {{total}} 列',
 	'table.searchCountOne': '顯示 {{shown}} / {{total}} 列',
 	'table.groupedBy': 'group-by:{{column}}',
+	'table.total': '總數',
+	'sum.nonNumeric': '「{{value}}」不是數字，已從 {{column}} 合計中忽略。',
 	'table.emptyGroupDefault': '無組別',
 	'table.emptyGroup': '（{{label}}）',
 	'table.searchEmpty': '目前表格沒有符合的紀錄。',
@@ -500,6 +520,10 @@ const zhTW: Record<TranslationKey, string> = {
 		'僅用於 group-by 查詢。同一組後續列顯示的文字。',
 	'settings.rows.name': '每頁筆數',
 	'settings.rows.desc': '選擇每頁筆數。可在查詢中用 per-page:N 覆寫。',
+	'settings.totalStyle.name': '總數列樣式',
+	'settings.totalStyle.desc': '選擇 :sum 總數列使用一般文字還是粗體文字。',
+	'settings.totalStyle.normal': '一般',
+	'settings.totalStyle.bold': '粗體',
 	'settings.scanning.heading': '掃描',
 	'settings.scope.name': '掃描範圍',
 	'settings.scope.desc': '選擇 OneLine 掃描哪些資料夾。',
@@ -600,6 +624,8 @@ const zhTW: Record<TranslationKey, string> = {
 	'query.groupByUnknown': '要分組的欄「{{key}}」不存在。',
 	'query.groupByMultiple': '只能指定一個 group-by 欄。',
 	'query.groupByHidden': 'group-by 欄不能被隱藏，已強制顯示。',
+	'query.groupBySumConflict':
+		'欄「{{column}}」不能同時用於 group-by 和 :sum；已忽略該欄的 :sum。',
 	'query.perInvalid': 'per-page 值「{{value}}」無效。',
 	'parse.columnMismatch': '期望 {{expected}} 欄，但找到 {{actual}} 欄。',
 };

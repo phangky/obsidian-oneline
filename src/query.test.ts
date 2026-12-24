@@ -364,6 +364,29 @@ describe('parseQuery', () => {
 		).toBe(true);
 	});
 
+	it('warns when the group-by column also has :sum', () => {
+		const sumSchemas = buildSchemaMap([
+			{
+				...profiles[0]!,
+				header:
+					'#food | 🍜Dish | 🌆City | 💰Price:right:sum | 👤People | ⭐Rating',
+			},
+		]).schemas;
+		const result = parseQuery('#food group-by:Price', sumSchemas);
+		expect(result.query?.groupBy).toBe(2);
+		const issue = result.issues.find(
+			(candidate) => candidate.message.key === 'query.groupBySumConflict',
+		);
+		expect(issue?.message.params).toEqual({ column: 'Price' });
+
+		const otherColumn = parseQuery('#food group-by:City', sumSchemas);
+		expect(
+			otherColumn.issues.some(
+				(candidate) => candidate.message.key === 'query.groupBySumConflict',
+			),
+		).toBe(false);
+	});
+
 	it('omits group-by from the query title', () => {
 		expect(titleOf('#food group-by:Dish city:Kuching')).toBe(
 			'#food · City:Kuching',

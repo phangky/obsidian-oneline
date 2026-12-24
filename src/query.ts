@@ -130,6 +130,24 @@ export function parseQuery(
 		});
 	}
 
+	if (typeof groupBy === 'number') {
+		const groupColumn = schema.columns.find(
+			(column) => column.index === groupBy,
+		);
+		if (groupColumn?.summarize === true) {
+			issues.push({
+				code: 'query-group-by',
+				message: {
+					key: 'query.groupBySumConflict',
+					params: { column: groupColumn.name },
+				},
+				severity: 'warning',
+				tag: schema.tag,
+				column: groupColumn.name,
+			});
+		}
+	}
+
 	const query: OneLineQuery = {
 		tag: schema.tag,
 		conditions,

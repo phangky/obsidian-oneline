@@ -25,6 +25,20 @@ if (!built.schemas.size) {
 	throw new Error('test schema did not build');
 }
 
+const sumProfile: TagProfile = {
+	...profile,
+	id: 'p-sum',
+	header:
+		'#food | 🍜Dish | 📍Place:center | 💰Price:right:sum | ⭐Rating',
+};
+
+const multiSumProfile: TagProfile = {
+	...profile,
+	id: 'p-multi-sum',
+	header:
+		'#food | 🍜Dish | 📍Place:center | 💰Price:right:sum | ⭐Rating:sum',
+};
+
 const content = [
 	'#food | 🍜Laksa | 📍Kuching | 💰RM8 | ⭐⭐⭐',
 	'#food | 🍜Kolomee | 📍Kuching | 💰RM8 | ⭐⭐⭐',
@@ -38,10 +52,14 @@ function createHarness(options: {
 	status?: 'idle' | 'building' | 'ready';
 	path?: string;
 	readySelector?: string;
+	profiles?: TagProfile[];
 } = {}) {
 	const path = options.path ?? 'notes/food.md';
+	const schemaResult = options.profiles
+		? buildSchemaMap(options.profiles)
+		: built;
 	const index = new RecordIndex();
-	index.setSchemas(built);
+	index.setSchemas(schemaResult);
 	index.indexFile(path, options.content ?? content);
 
 	const issues = options.issues ?? [];
@@ -55,7 +73,7 @@ function createHarness(options: {
 		app: {},
 		settings,
 		indexer: {
-			getSchemas: () => built.schemas,
+			getSchemas: () => schemaResult.schemas,
 			getIndex: () => ({
 				getRecords: (tag: string) => index.getRecords(tag),
 				getIssuesForTag: () => issues,
@@ -126,6 +144,13 @@ beforeEach(() => {
 	document.body.empty();
 	vi.spyOn(MarkdownRenderer, 'render').mockImplementation(
 		async (_app, markdown, el) => {
+			const bold = /^\*\*(.*)\*\*$/su.exec(markdown);
+			if (bold) {
+				const strong = document.createElement('strong');
+				strong.textContent = bold[1] ?? '';
+				(el as HTMLElement).replaceChildren(strong);
+				return;
+			}
 			(el as HTMLElement).textContent = markdown;
 		},
 	);
@@ -331,6 +356,109 @@ describe('OneLineBlock rendering', () => {
 		);
 		expect(cellText(container, 0, 'Place')).toBe('📍Kuching');
 		expect(cellText(container, 1, 'Place')).toBe('.');
+		block.onunload();
+	});
+
+	it('adds a sum row only on the last page', async () => {
+		const sumContent = [
+			'#food | 🍜A | 📍Kuching | 💰8 | ⭐⭐⭐',
+			'#food | 🍜B | 📍Kuching | 💰8.5 | ⭐⭐⭐',
+			'#food | 🍜C | 📍KL | 💰12 | ⭐⭐⭐',
+		].join('\n');
+		const { container, block } = await renderBlock('#food per-page:2', {
+			content: sumContent,
+			profiles: [sumProfile],
+		});
+		expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
+		const next = [
+			...container.querySelectorAll<HTMLButtonElement>('button'),
+		].find((button) => button.textContent === 'Next');
+		next?.click();
+		await vi.waitFor(() => {
+			expect(container.textContent).toContain('Page 2 / 2');
+			expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
+			expect(cellText(container, 1, 'Dish')).toBe('Total');
+			expect(cellText(container, 1, 'Price')).toBe('28.5');
+		});
+		block.onunload();
+	});
+
+	it('recalculates sums after table search and warns on non-numeric cells', async () => {
+		const sumContent = [
+			'#food | 🍜A | 📍Kuching | 💰RM8 | ⭐⭐⭐',
+			'#food | 🍜B | 📍KL | 💰8 | ⭐⭐⭐',
+		].join('\n');
+		const { container, block } = await renderBlock('#food', {
+			content: sumContent,
+			profiles: [sumProfile],
+		});
+		expect(container.textContent).toContain(
+			'RM8 is not numeric and was excluded from the Price total.',
+		);
+		expect(cellText(container, 2, 'Price')).toBe('8');
+
+		setTableSearch(container, 'KL');
+		await vi.waitFor(() => {
+			expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
+			expect(cellText(container, 1, 'Dish')).toBe('Total');
+			expect(cellText(container, 1, 'Price')).toBe('8');
+		});
+		block.onunload();
+	});
+
+	it('renders a bold total row when configured', async () => {
+		const { container, block } = await renderBlock('#food', {
+			content: [
+				'#food | 🍜A | 📍Kuching | 💰8 | ⭐⭐⭐',
+				'#food | 🍜B | 📍KL | 💰12 | ⭐⭐⭐',
+			].join('\n'),
+			profiles: [sumProfile],
+			settings: { totalRowStyle: 'bold' },
+		});
+		const totalRow = container.querySelectorAll('tbody tr')[2];
+		const strong = [...(totalRow?.querySelectorAll('strong') ?? [])].map(
+			(element) => element.textContent,
+		);
+		expect(strong).toEqual(['Total', '20']);
+		block.onunload();
+	});
+
+	it('omits the sum row when the sum column is hidden', async () => {
+		const { container, block } = await renderBlock(
+			'#food hide-column:Price',
+			{
+				content: [
+					'#food | 🍜A | 📍Kuching | 💰8 | ⭐⭐⭐',
+					'#food | 🍜B | 📍KL | 💰12 | ⭐⭐⭐',
+				].join('\n'),
+				profiles: [sumProfile],
+			},
+		);
+		expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
+		expect(container.textContent).not.toContain('Total');
+		block.onunload();
+	});
+
+	it('warns and ignores :sum on the group-by column while keeping other sums', async () => {
+		const { container, block } = await renderBlock('#food group-by:Price', {
+			content: [
+				'#food | 🍜A | 📍Kuching | 💰RM8 | ⭐4',
+				'#food | 🍜B | 📍Kuching | 💰RM8 | ⭐5',
+				'#food | 🍜C | 📍KL | 💰RM12 | ⭐6',
+			].join('\n'),
+			profiles: [multiSumProfile],
+		});
+		expect(container.textContent).toContain(
+			'Column "Price" cannot be used for both group-by and :sum; its :sum is ignored.',
+		);
+		expect(container.textContent).not.toContain('RM8 is not numeric');
+		expect(cellText(container, 0, 'Price')).toBe('💰RM8');
+		expect(cellText(container, 1, 'Price')).toBe('.');
+		expect(cellText(container, 2, 'Price')).toBe('💰RM12');
+		expect(container.querySelectorAll('tbody tr')).toHaveLength(4);
+		expect(cellText(container, 3, 'Dish')).toBe('Total');
+		expect(cellText(container, 3, 'Price')).toBe('');
+		expect(cellText(container, 3, 'Rating')).toBe('15');
 		block.onunload();
 	});
 

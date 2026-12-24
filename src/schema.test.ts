@@ -52,6 +52,27 @@ describe('parseHeader', () => {
 		]);
 	});
 
+	it('parses sum suffixes with or without alignment', () => {
+		const schema = schemaOf(
+			'#food | 🍜Dish | 💰Price:right:sum | ⭐Rating:sum:center',
+		);
+		expect(schema.columns.map((column) => column.name)).toEqual([
+			'Dish',
+			'Price',
+			'Rating',
+		]);
+		expect(schema.columns.map((column) => column.align)).toEqual([
+			'left',
+			'right',
+			'center',
+		]);
+		expect(schema.columns.map((column) => column.summarize)).toEqual([
+			undefined,
+			true,
+			true,
+		]);
+	});
+
 	it('rejects unknown alignment suffixes', () => {
 		const result = parseHeader('#food | 💰Price:middle');
 		expect(result.schema).toBeNull();

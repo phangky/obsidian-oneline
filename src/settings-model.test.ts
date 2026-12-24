@@ -41,6 +41,7 @@ describe('normalizeSettings', () => {
 		expect(settings.sourceLabel).toBe('title');
 		expect(settings.sourceHeader).toBe('');
 		expect(settings.sourceStyle).toBe('truncate');
+		expect(settings.totalRowStyle).toBe('bold');
 		expect(settings.groupEmptyLabel).toBe('');
 		expect(settings.groupRepeatLabel).toBe('.');
 		expect(settings.rowsPerPage).toBe(20);
@@ -73,6 +74,7 @@ describe('normalizeSettings', () => {
 			sourceLabel: 'icon',
 			sourceHeader: '  🔗 来源  ',
 			sourceStyle: 'wrap',
+			totalRowStyle: 'bold',
 			rowsPerPage: 999,
 			scanMode: 'exclude',
 			scopeFolders: ['/Archive/'],
@@ -94,6 +96,7 @@ describe('normalizeSettings', () => {
 		expect(settings.sourceLabel).toBe('icon');
 		expect(settings.sourceHeader).toBe('🔗 来源');
 		expect(settings.sourceStyle).toBe('wrap');
+		expect(settings.totalRowStyle).toBe('bold');
 		expect(settings.rowsPerPage).toBe(200);
 		expect(settings.scanMode).toBe('exclude');
 		expect(settings.scopeFolders).toEqual(['Archive']);

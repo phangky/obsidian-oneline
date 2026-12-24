@@ -127,6 +127,18 @@ export function buildSettingDefinitions(
 						),
 					},
 				},
+				{
+					name: t('settings.totalStyle.name'),
+					desc: t('settings.totalStyle.desc'),
+					control: {
+						type: 'dropdown',
+						key: 'totalRowStyle',
+						options: {
+							normal: t('settings.totalStyle.normal'),
+							bold: t('settings.totalStyle.bold'),
+						},
+					},
+				},
 			],
 		},
 		{

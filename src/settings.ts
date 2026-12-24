@@ -14,6 +14,7 @@ import {
 	isSourceLabel,
 	isSourceStyle,
 	isTitleStyle,
+	isTotalStyle,
 	rowsPerPageOptions,
 	validatePrefix,
 } from './settings-model';
@@ -87,6 +88,12 @@ export class OneLineSettingTab extends PluginSettingTab {
 					return;
 				}
 				next.headerStyle = value;
+				break;
+			case 'totalRowStyle':
+				if (!isTotalStyle(value)) {
+					return;
+				}
+				next.totalRowStyle = value;
 				break;
 			case 'sourceColumn':
 				if (!isSourceColumn(value)) {
@@ -162,6 +169,7 @@ export class OneLineSettingTab extends PluginSettingTab {
 		if (
 			key === 'titleStyle' ||
 			key === 'headerStyle' ||
+			key === 'totalRowStyle' ||
 			key === 'sourceColumn' ||
 			key === 'sourceLabel' ||
 			key === 'scanMode'
@@ -276,6 +284,22 @@ export class OneLineSettingTab extends PluginSettingTab {
 						: DEFAULT_SETTINGS.rowsPerPage;
 					this.scheduleSave({ rowsPerPage });
 				});
+			});
+
+		new Setting(containerEl)
+			.setName(t('settings.totalStyle.name'))
+			.setDesc(t('settings.totalStyle.desc'))
+			.addDropdown((dropdown) => {
+				dropdown
+					.addOption('normal', t('settings.totalStyle.normal'))
+					.addOption('bold', t('settings.totalStyle.bold'))
+					.setValue(this.plugin.settings.totalRowStyle)
+					.onChange((value) => {
+						if (!isTotalStyle(value)) {
+							return;
+						}
+						this.scheduleSave({ totalRowStyle: value });
+					});
 			});
 
 		new Setting(containerEl)
