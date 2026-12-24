@@ -39,6 +39,13 @@ const multiSumProfile: TagProfile = {
 		'#food | 🍜Dish | 📍Place:center | 💰Price:right:sum | ⭐Rating:sum',
 };
 
+const firstSumProfile: TagProfile = {
+	...profile,
+	id: 'p-first-sum',
+	header:
+		'#food | 💰Price:right:sum | 🍜Dish | 📍Place:center | ⭐Rating',
+};
+
 const content = [
 	'#food | 🍜Laksa | 📍Kuching | 💰RM8 | ⭐⭐⭐',
 	'#food | 🍜Kolomee | 📍Kuching | 💰RM8 | ⭐⭐⭐',
@@ -377,7 +384,7 @@ describe('OneLineBlock rendering', () => {
 		await vi.waitFor(() => {
 			expect(container.textContent).toContain('Page 2 / 2');
 			expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
-			expect(cellText(container, 1, 'Dish')).toBe('Total');
+			expect(cellText(container, 1, 'Source')).toBe('Total');
 			expect(cellText(container, 1, 'Price')).toBe('28.5');
 		});
 		block.onunload();
@@ -400,7 +407,7 @@ describe('OneLineBlock rendering', () => {
 		setTableSearch(container, 'KL');
 		await vi.waitFor(() => {
 			expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
-			expect(cellText(container, 1, 'Dish')).toBe('Total');
+			expect(cellText(container, 1, 'Source')).toBe('Total');
 			expect(cellText(container, 1, 'Price')).toBe('8');
 		});
 		block.onunload();
@@ -420,6 +427,21 @@ describe('OneLineBlock rendering', () => {
 			(element) => element.textContent,
 		);
 		expect(strong).toEqual(['Total', '20']);
+		block.onunload();
+	});
+
+	it('shows Total inline when the first visible column is summed', async () => {
+		const { container, block } = await renderBlock('#food', {
+			content: [
+				'#food | 💰8 | 🍜A | 📍Kuching | ⭐4',
+				'#food | 💰12 | 🍜B | 📍KL | ⭐5',
+			].join('\n'),
+			profiles: [firstSumProfile],
+			settings: { sourceColumn: 'hidden' },
+		});
+		expect(container.querySelectorAll('tbody tr')).toHaveLength(3);
+		expect(cellText(container, 2, 'Price')).toBe('Total: 20');
+		expect(cellText(container, 2, 'Dish')).toBe('');
 		block.onunload();
 	});
 
@@ -456,7 +478,7 @@ describe('OneLineBlock rendering', () => {
 		expect(cellText(container, 1, 'Price')).toBe('.');
 		expect(cellText(container, 2, 'Price')).toBe('💰RM12');
 		expect(container.querySelectorAll('tbody tr')).toHaveLength(4);
-		expect(cellText(container, 3, 'Dish')).toBe('Total');
+		expect(cellText(container, 3, 'Source')).toBe('Total');
 		expect(cellText(container, 3, 'Price')).toBe('');
 		expect(cellText(container, 3, 'Rating')).toBe('15');
 		block.onunload();

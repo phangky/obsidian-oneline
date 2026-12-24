@@ -287,7 +287,7 @@ OneLine 會把 token 替換成插入模板，並把游標放到 `${cursor}` 的�
 - 被 `hide-column` 隱藏的 sum 欄不參與合計；如果所有 sum 欄都被隱藏，就不顯示總數列。
 - 與 `group-by` 同時使用時，總數是整體合計，不是每個 group 的小計。
 - 用於 `group-by` 的欄不能同時使用 `:sum`。分組優先：該欄的 `:sum` 會被忽略並給出 warning，其他 `:sum` 欄仍然正常合計。
-- Total 標籤放在第一個非 sum 資料欄；如果所有資料欄都是 sum 欄，可能以 `Total: 數值` 的形式顯示在 sum 儲存格中。
+- Total 標籤放在第一個可見欄（包括排在最前的 Source 欄）；如果該欄本身是 sum 欄，該格會顯示 `Total: 數值`。
 - 總數列是普通 Markdown 表格列，不使用 HTML `colspan` / `rowspan`，也不使用額外 CSS。
 
 ## 觸發詞

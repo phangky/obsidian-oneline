@@ -287,7 +287,7 @@ OneLine 会把 token 替换成插入模板，并把光标放到 `${cursor}` 的�
 - 被 `hide-column` 隐藏的 sum 列不参与合计；如果所有 sum 列都被隐藏，就不显示总数行。
 - 与 `group-by` 同时使用时，总数是整体合计，不是每个 group 的小计。
 - 用于 `group-by` 的列不能同时使用 `:sum`。分组优先：该列的 `:sum` 会被忽略并给出 warning，其它 `:sum` 列仍然正常合计。
-- Total 标签放在第一个非 sum 数据列；如果所有数据列都是 sum 列，可能以 `Total: 数值` 的形式显示在 sum 单元格中。
+- Total 标签放在第一个可见列（包括排在最前的 Source 列）；如果该列本身是 sum 列，该格会显示 `Total: 数值`。
 - 总数行是普通 Markdown 表格行，不使用 HTML `colspan` / `rowspan`，也不使用额外 CSS。
 
 ## 触发词

@@ -433,12 +433,14 @@ export class OneLineBlock extends MarkdownRenderChild {
 		generation: number,
 	): Promise<void> {
 		const label = t('table.total');
-		const nonSumColumn = columns.find((column) => column.summarize !== true);
-		const labelInSource = sourceVisible && nonSumColumn === undefined;
-		const firstSumColumn = columns.find((column) => summaries.has(column.index));
+		const labelInSource =
+			sourceVisible && (sourceFirst || columns.length === 0);
+		const firstDataColumn = columns[0];
 		const inlineLabelColumnIndex =
-			!sourceVisible && nonSumColumn === undefined
-				? (firstSumColumn?.index ?? null)
+			!labelInSource &&
+			firstDataColumn !== undefined &&
+			summaries.has(firstDataColumn.index)
+				? firstDataColumn.index
 				: null;
 		const row = body.createEl('tr');
 		const fillCell = async (
@@ -477,7 +479,11 @@ export class OneLineBlock extends MarkdownRenderChild {
 			const cell = row.createEl('td', { cls: alignmentClass(column) });
 			const summary = summaries.get(column.index);
 			let text = '';
-			if (nonSumColumn?.index === column.index) {
+			if (
+				!labelInSource &&
+				column.index === firstDataColumn?.index &&
+				!summary
+			) {
 				text = label;
 			} else if (summary) {
 				text =

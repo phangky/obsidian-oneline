@@ -329,8 +329,9 @@ Bold.
 - With `group-by`, the total is an overall total, not a per-group subtotal.
 - The `group-by` column cannot also be summed. Its `:sum` is ignored with a
   warning, while other `:sum` columns still work.
-- The total label is placed in the first non-sum data column. If all data columns
-  are summed, it may appear inline as `Total: value` in a sum cell.
+- The total label is placed in the first visible column, including the Source
+  column when it is first. If that column is a `:sum` column, the cell shows
+  `Total: value`.
 - The total row is a normal Markdown table row; it uses no HTML
   `colspan`/`rowspan` and no custom CSS.
 
