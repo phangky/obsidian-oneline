@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-25
+
+### Changed
+
+- Clarify in the README and plugin description that each OneLine row is a `#tag`
+  line with `|`-separated fields, that the table header is not a data row, and
+  that an `oneline` block only contains a query.
+- Match `:sum` total decimal places to the maximum precision found in the
+  summed values; integer-only columns stay integers.
+
 ## [0.5.1] - 2026-12-25
 
 ### Changed
@@ -124,7 +134,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Local-only indexing with automatic refresh.
   - English, Simplified Chinese, and Traditional Chinese interface.
 
-[Unreleased]: https://github.com/phangky/obsidian-oneline/compare/0.5.1...main
+[Unreleased]: https://github.com/phangky/obsidian-oneline/compare/0.5.2...main
+[0.5.2]: https://github.com/phangky/obsidian-oneline/compare/0.5.1...0.5.2
 [0.5.1]: https://github.com/phangky/obsidian-oneline/compare/0.5.0...0.5.1
 [0.5.0]: https://github.com/phangky/obsidian-oneline/compare/0.4.0...0.5.0
 [0.4.0]: https://github.com/phangky/obsidian-oneline/compare/0.3.0...0.4.0

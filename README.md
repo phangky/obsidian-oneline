@@ -1,10 +1,10 @@
 # OneLine
 
-**A distributed table for Obsidian.** Each row lives as a plain-text line inside
-a normal note. An `oneline` query block gathers matching rows across your vault
-and combines them into one filterable Markdown table. Add new rows with triggers
-like `;trip`. Different query blocks can turn the same notes into different
-tables.
+**A distributed table for Obsidian.** Each row is a plain `#tag` line in a normal
+note, with fields separated by `|`. An `oneline` query block only contains a
+query such as `#trip`; it gathers matching lines across your vault and renders
+them as a filterable Markdown table. Add new rows with triggers like `;trip`.
+Different query blocks can turn the same notes into different tables.
 
 **One line. One record.**
 
@@ -20,6 +20,10 @@ tables.
 
 OneLine does not move rows into a central note or a database. Each row stays in
 the note where you write it.
+
+Each row below is a plain `#tag` line; the tag selects its table profile and `|`
+separates its fields. The `#food` table header shown below is a profile
+definition, not a data row.
 
 For example, these three notes contain both trip and food rows:
 
@@ -319,6 +323,8 @@ Bold.
 - Only strict integers and decimals are summed. A configured column icon is
   removed before parsing, but `RM1200`, `$1200`, `B1200`, and `1,200` are not
   recognized as numbers.
+- Totals follow the maximum number of decimal places found in the summed
+  values: `188` → `188`, `188.0` → `188.0`, and `1.2 + 2.30` → `3.50`.
 - Empty cells are skipped. Other non-numeric cells are excluded from the sum and
   reported with a warning.
 - Sums use the current query and table-search results, not just the current page.

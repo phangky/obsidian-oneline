@@ -77,12 +77,13 @@ function parseNumeric(value: string): ParsedNumber | null {
 
 function formatScaled(total: bigint, scale: number): string {
 	const negative = total < 0n;
-	let digits = (negative ? -total : total).toString();
-	if (scale > 0) {
-		digits = digits.padStart(scale + 1, '0');
-		const integer = digits.slice(0, -scale);
-		const fraction = digits.slice(-scale).replace(/0+$/u, '');
-		digits = fraction.length > 0 ? `${integer}.${fraction}` : integer;
+	const digits = (negative ? -total : total).toString();
+	if (scale === 0) {
+		return negative ? `-${digits}` : digits;
 	}
-	return negative && digits !== '0' ? `-${digits}` : digits;
+	const padded = digits.padStart(scale + 1, '0');
+	const integer = padded.slice(0, -scale);
+	const fraction = padded.slice(-scale);
+	const formatted = `${integer}.${fraction}`;
+	return negative ? `-${formatted}` : formatted;
 }

@@ -1,7 +1,7 @@
 {
 	"name": "obsidian-oneline",
-	"version": "0.5.1",
-	"description": "Build distributed tables from tag-prefixed lines across your notes in Obsidian.",
+	"version": "0.5.2",
+	"description": "Turn #tag lines in your notes into filterable tables in Obsidian.",
 	"main": "main.js",
 	"type": "module",
 	"private": true,

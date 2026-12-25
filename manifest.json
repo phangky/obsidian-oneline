@@ -1,9 +1,9 @@
 {
 	"id": "oneline",
 	"name": "OneLine",
-	"version": "0.5.1",
+	"version": "0.5.2",
 	"minAppVersion": "1.8.7",
-	"description": "Build distributed tables from tag-prefixed lines across your notes.",
+	"description": "Turn #tag lines in your notes into filterable tables.",
 	"author": "phangky",
 	"authorUrl": "https://github.com/phangky",
 	"isDesktopOnly": false
