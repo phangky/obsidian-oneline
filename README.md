@@ -115,6 +115,7 @@ Dashboard. Editing a row in a note updates every dashboard that queries it.
 - Use any kind of record: trips, reading, workouts, and more.
 - Collect record lines from any Markdown file in your vault.
 - Define a table header per tag with emoji icons and as many custom columns as you need.
+- Export and import all settings and tag profiles as a JSON backup.
 - Insert new records with editor triggers such as `;trip`.
 - Filter with a small, Obsidian-like query syntax.
 - Hide selected columns per query with `hide-column`.
@@ -171,6 +172,10 @@ the fields after `#tag |`.
 
 The first emoji in each header field becomes the column icon. The remaining text
 is the column name, which is also the query key (`destination:"Hong Kong"`).
+
+Fresh installations include an example `#expenses` profile with trigger `;exp`.
+Type `;exp` in a note to try it; the profile can be edited or deleted like any
+other profile.
 
 To try the `#food` rows used below, add a second profile:
 
@@ -531,11 +536,12 @@ per-page:20
 
 ## Settings
 
-Settings are grouped into **Tag profiles**, **Table display**, **Grouping (group-by)**, **Source**, **Triggers**, and **Scanning**.
+Settings are grouped into **Tag profiles**, **Backup & restore**, **Table display**, **Grouping (group-by)**, **Source**, **Triggers**, and **Scanning**.
 
 | Setting | Default | Description |
 |---|---|---|
 | Tag profiles | empty | Manage tags, table headers, triggers, and insert templates |
+| Backup & restore | — | Export all settings and profiles as JSON, or import a backup with Merge profiles or Replace all |
 | Table title | Chips | Choose Off, Chips, Inline, or Two lines |
 | Table header style | Follow theme | Follow theme, Segmented, Minimal, or Plain |
 | Source: Position | First | Hidden, First, or Last |
@@ -557,6 +563,16 @@ editor triggers without re-scanning the vault.
 
 Folders are chosen with a searchable picker; subfolders are included. If you choose
 **Only these folders** and the list is empty, nothing is scanned until you add one.
+
+### Backup & restore
+
+- **Export settings** downloads a JSON backup containing all OneLine settings and
+  tag profiles. It does not include notes or records.
+- **Import settings** validates the backup and shows a preview before applying it.
+- **Merge profiles** (default) keeps current global settings, adds missing
+  profiles, and keeps existing profiles with the same tag.
+- **Replace all** restores the entire backup and replaces current settings and
+  profiles.
 
 ## How the index works
 

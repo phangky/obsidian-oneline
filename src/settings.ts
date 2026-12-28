@@ -21,8 +21,16 @@ import {
 import { firstGrapheme } from './text';
 import { t } from './i18n';
 import { renderTableTitle } from './title';
+import {
+	createSettingsBackup,
+	parseSettingsBackup,
+	serializeSettingsBackup,
+	settingsBackupFileName,
+} from './settings-io';
+import type { SettingsImportPlan } from './settings-io';
 import { FolderPickerModal } from './ui/folder-picker';
 import { ConfirmDeleteModal, ProfileModal } from './ui/profile-modal';
+import { SettingsImportModal } from './ui/settings-backup-modal';
 import type {
 	HeaderStyle,
 	Message,
@@ -201,6 +209,11 @@ export class OneLineSettingTab extends PluginSettingTab {
 
 		this.issueContainer = containerEl.createDiv();
 		this.renderSchemaIssues(this.issueContainer);
+
+		new Setting(containerEl)
+			.setName(t('settings.backup.heading'))
+			.setHeading();
+		this.renderBackupSettings(containerEl);
 
 		new Setting(containerEl)
 			.setName(t('settings.display.heading'))
@@ -437,6 +450,110 @@ export class OneLineSettingTab extends PluginSettingTab {
 		}
 	}
 
+	renderBackupSettings(containerEl: HTMLElement): void {
+		new Setting(containerEl)
+			.setName(t('settings.backup.export.name'))
+			.setDesc(t('settings.backup.export.desc'))
+			.addButton((button) => {
+				button
+					.setButtonText(t('settings.backup.export.button'))
+					.onClick(() => {
+						void this.exportSettings();
+					});
+			});
+		new Setting(containerEl)
+			.setName(t('settings.backup.import.name'))
+			.setDesc(t('settings.backup.import.desc'))
+			.addButton((button) => {
+				button
+					.setButtonText(t('settings.backup.import.button'))
+					.onClick(() => {
+						this.chooseSettingsBackup();
+					});
+			});
+	}
+
+	async exportSettings(): Promise<void> {
+		try {
+			await this.flushSave();
+			const backup = createSettingsBackup(
+				this.plugin.settings,
+				this.plugin.manifest?.version ?? '',
+			);
+			downloadTextFile(
+				settingsBackupFileName(),
+				serializeSettingsBackup(backup),
+			);
+			new Notice(t('settings.backup.exported'));
+		} catch {
+			new Notice(t('settings.backup.exportFailed'));
+		}
+	}
+
+	chooseSettingsBackup(): void {
+		const doc = this.containerEl.ownerDocument;
+		const input = doc.body.createEl('input', {
+			cls: 'oneline-file-input',
+			type: 'file',
+			attr: { accept: '.json,application/json' },
+		});
+		const cleanup = (): void => input.remove();
+		input.addEventListener(
+			'change',
+			() => {
+				const file = input.files?.[0];
+				cleanup();
+				if (!file) {
+					return;
+				}
+				void readFileText(file)
+					.then((text) => this.importSettingsFromText(text))
+					.catch(() => {
+						new Notice(t('settings.backup.importFailed'));
+					});
+			},
+			{ once: true },
+		);
+		input.addEventListener('cancel', cleanup, { once: true });
+		input.click();
+	}
+
+	async importSettingsFromText(text: string): Promise<void> {
+		await this.flushSave();
+		const parsed = parseSettingsBackup(text);
+		if (!parsed.ok) {
+			new Notice(t(parsed.error.key, parsed.error.params));
+			return;
+		}
+		new SettingsImportModal(this.app, {
+			backup: parsed.backup,
+			currentSettings: this.plugin.settings,
+			onImport: (plan) => {
+				void this.applySettingsImport(plan);
+			},
+		}).open();
+	}
+
+	private async applySettingsImport(plan: SettingsImportPlan): Promise<void> {
+		await this.flushSave();
+		const saved = await this.persist(plan.settings);
+		if (!saved) {
+			new Notice(t('settings.backup.importFailed'));
+			return;
+		}
+		new Notice(
+			plan.mode === 'merge'
+				? t('settings.backup.importedMerge', {
+						added: plan.addedProfiles.length,
+						skipped: plan.skippedProfiles.length,
+					})
+				: t('settings.backup.importedReplace', {
+						profiles: plan.settings.profiles.length,
+					}),
+		);
+		this.refreshAfterChange();
+	}
+
 	renderFolderSettings(containerEl: HTMLElement): void {
 		new Setting(containerEl)
 			.setName(t('settings.scope.folders'))
@@ -631,13 +748,15 @@ export class OneLineSettingTab extends PluginSettingTab {
 		await this.persist(next);
 	}
 
-	private async persist(settings: OneLineSettings): Promise<void> {
+	private async persist(settings: OneLineSettings): Promise<boolean> {
+		let saved = true;
 		try {
 			await this.plugin.updateSettings(settings);
 		} catch {
-			// Keep the previous settings if saving fails.
+			saved = false;
 		}
 		this.refreshIssues();
+		return saved;
 	}
 
 	private refreshAfterChange(): void {
@@ -910,4 +1029,32 @@ export class OneLineSettingTab extends PluginSettingTab {
 			});
 		}
 	}
+}
+
+function readFileText(file: Blob): Promise<string> {
+	if (typeof file.text === 'function') {
+		return file.text();
+	}
+	return new Promise((resolve, reject) => {
+		const reader = new FileReader();
+		reader.onload = () => {
+			resolve(typeof reader.result === 'string' ? reader.result : '');
+		};
+		reader.onerror = () => {
+			reject(reader.error ?? new Error('Failed to read file'));
+		};
+		reader.readAsText(file);
+	});
+}
+
+function downloadTextFile(filename: string, content: string): void {
+	const blob = new Blob([content], { type: 'application/json' });
+	const url = URL.createObjectURL(blob);
+	const link = document.body.createEl('a', {
+		attr: { href: url, download: filename },
+	});
+	link.hidden = true;
+	link.click();
+	link.remove();
+	window.setTimeout(() => URL.revokeObjectURL(url), 0);
 }

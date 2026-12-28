@@ -15,6 +15,7 @@ export interface SettingsDefinitionsHost {
 	openProfile(profile: TagProfile | null): void;
 	deleteProfile(index: number): void;
 	renderSchemaIssues(container: HTMLElement): void;
+	renderBackupSettings(container: HTMLElement): void;
 	renderTitlePreview(container: HTMLElement, style: TitleStyle): void;
 	renderHeaderPreview(container: HTMLElement, style: HeaderStyle): void;
 	renderFolderSettings(container: HTMLElement): void;
@@ -53,6 +54,20 @@ export function buildSettingDefinitions(
 				setting.settingEl.empty();
 				host.renderSchemaIssues(setting.settingEl);
 			},
+		},
+		{
+			type: 'group',
+			heading: t('settings.backup.heading'),
+			items: [
+				{
+					name: '',
+					searchable: false,
+					render: (setting) => {
+						setting.settingEl.empty();
+						host.renderBackupSettings(setting.settingEl);
+					},
+				},
+			],
 		},
 		{
 			type: 'group',

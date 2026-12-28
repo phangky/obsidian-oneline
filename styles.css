@@ -315,6 +315,15 @@
 	padding: 0.5em 0;
 }
 
+.oneline-file-input {
+	position: fixed;
+	left: -9999px;
+	top: 0;
+	width: 1px;
+	height: 1px;
+	opacity: 0;
+}
+
 .oneline-index-status {
 	color: var(--text-muted);
 	font-size: var(--font-ui-small);

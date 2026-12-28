@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-25
+
+### Added
+
+- Add settings backup and restore: export all settings and tag profiles as JSON,
+  then import with Merge profiles (default) or Replace all.
+- Validate imported settings and profiles, show a preview before applying, and
+  keep existing profiles with the same tag when merging.
+- Add a localized starter `#expenses` profile with trigger `;exp` on first
+  install only; existing users and their profiles are not changed.
+
 ## [0.5.2] - 2026-12-25
 
 ### Changed
@@ -134,7 +145,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Local-only indexing with automatic refresh.
   - English, Simplified Chinese, and Traditional Chinese interface.
 
-[Unreleased]: https://github.com/phangky/obsidian-oneline/compare/0.5.2...main
+[Unreleased]: https://github.com/phangky/obsidian-oneline/compare/0.6.0...main
+[0.6.0]: https://github.com/phangky/obsidian-oneline/compare/0.5.2...0.6.0
 [0.5.2]: https://github.com/phangky/obsidian-oneline/compare/0.5.1...0.5.2
 [0.5.1]: https://github.com/phangky/obsidian-oneline/compare/0.5.0...0.5.1
 [0.5.0]: https://github.com/phangky/obsidian-oneline/compare/0.4.0...0.5.0

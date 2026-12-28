@@ -5,6 +5,7 @@ import { ColumnSuggest } from './column-suggest';
 import { OneLineBlock } from './render';
 import { OneLineSettingTab } from './settings';
 import { DEFAULT_SETTINGS, normalizeSettings } from './settings-model';
+import { createStarterProfile } from './starter-profile';
 import { expandTriggerBeforeCursor } from './trigger';
 import { createTriggerExtension } from './trigger-editor';
 import { TriggerSuggest } from './trigger-suggest';
@@ -53,7 +54,23 @@ export default class OneLinePlugin extends Plugin {
 	}
 
 	async loadSettings(): Promise<void> {
-		this.settings = normalizeSettings(await this.loadData());
+		const data: unknown = await this.loadData();
+		const isFirstInstall = data === null || data === undefined;
+		const settings = normalizeSettings(data);
+		if (isFirstInstall) {
+			this.settings = {
+				...settings,
+				profiles: [createStarterProfile()],
+			};
+			try {
+				await this.saveData(this.settings);
+			} catch {
+				// Keep the starter profile in memory even if the first save fails.
+			}
+			new Notice(t('starter.added'));
+			return;
+		}
+		this.settings = settings;
 	}
 
 	async saveSettings(): Promise<void> {

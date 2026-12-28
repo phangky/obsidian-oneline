@@ -4,14 +4,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('obsidian', async () => import('./test-utils/obsidian-mock'));
 
 import { OneLineSettingTab } from './settings';
+import {
+	createSettingsBackup,
+	parseSettingsBackup,
+	planSettingsImport,
+	serializeSettingsBackup,
+} from './settings-io';
 import { DEFAULT_SETTINGS } from './settings-model';
 import { installObsidianDom } from './test-utils/dom';
-import type { OneLineSettings } from './types';
+import type { SettingsImportPlan } from './settings-io';
+import type { OneLineSettings, TagProfile } from './types';
 
 function createHarness(overrideDisplay = true) {
 	const updates: OneLineSettings[] = [];
 	const plugin = {
 		settings: { ...DEFAULT_SETTINGS, profiles: [] } as OneLineSettings,
+		manifest: { version: '0.5.2' },
 		register: vi.fn(),
 		updateSettings: vi.fn(async (next: OneLineSettings) => {
 			updates.push(next);
@@ -109,6 +117,7 @@ describe('declarative settings', () => {
 			),
 		).toBe(true);
 		expect(serialized).toContain('Tag profiles');
+		expect(serialized).toContain('Backup & restore');
 		expect(serialized).toContain('"key":"titleStyle"');
 		expect(serialized).toContain('"key":"scanMode"');
 		expect(serialized).toContain('"key":"groupEmptyLabel"');
@@ -178,6 +187,121 @@ describe('settings UI', () => {
 		expect(text).toContain('Position');
 		expect(text).toContain('Triggers');
 		expect(text).toContain('Scanning');
+	});
+
+	it('exports settings as a JSON download', async () => {
+		const { tab } = createHarness();
+		const createObjectURL = vi.fn(() => 'blob:backup');
+		const revokeObjectURL = vi.fn();
+		const originalCreate = URL.createObjectURL;
+		const originalRevoke = URL.revokeObjectURL;
+		Object.defineProperty(URL, 'createObjectURL', {
+			configurable: true,
+			value: createObjectURL,
+		});
+		Object.defineProperty(URL, 'revokeObjectURL', {
+			configurable: true,
+			value: revokeObjectURL,
+		});
+		const captured: { anchor: HTMLAnchorElement | null } = {
+			anchor: null,
+		};
+		const clickSpy = vi
+			.spyOn(HTMLAnchorElement.prototype, 'click')
+			.mockImplementation(function (this: HTMLAnchorElement) {
+				captured.anchor = this;
+			});
+		try {
+			await tab.exportSettings();
+			expect(createObjectURL).toHaveBeenCalledTimes(1);
+			expect(captured.anchor?.download).toMatch(
+				/^oneline-settings-\d{4}-\d{2}-\d{2}\.json$/,
+			);
+			vi.runAllTimers();
+			expect(revokeObjectURL).toHaveBeenCalledWith('blob:backup');
+		} finally {
+			clickSpy.mockRestore();
+			Object.defineProperty(URL, 'createObjectURL', {
+				configurable: true,
+				value: originalCreate,
+			});
+			Object.defineProperty(URL, 'revokeObjectURL', {
+				configurable: true,
+				value: originalRevoke,
+			});
+		}
+	});
+
+	it('applies a replace import and refreshes settings', async () => {
+		const { tab, plugin, updates } = createHarness();
+		const profile: TagProfile = {
+			id: 'p-imported',
+			tag: 'trip',
+			header: '#trip | 🌍Destination | 📅Date',
+			trigger: 'trip',
+			snippet: '#trip | 🌍 | 📅',
+		};
+		const backupSettings: OneLineSettings = {
+			...DEFAULT_SETTINGS,
+			prefix: ':',
+			rowsPerPage: 30,
+			profiles: [profile],
+		};
+		const parsed = parseSettingsBackup(
+			serializeSettingsBackup(
+				createSettingsBackup(backupSettings, '0.5.2'),
+			),
+		);
+		if (!parsed.ok) {
+			throw new Error(parsed.error.key);
+		}
+		const plan = planSettingsImport(plugin.settings, parsed.backup, 'replace');
+		await (
+			tab as unknown as {
+				applySettingsImport: (plan: SettingsImportPlan) => Promise<void>;
+			}
+		).applySettingsImport(plan);
+
+		expect(updates).toHaveLength(1);
+		expect(plugin.settings.prefix).toBe(':');
+		expect(plugin.settings.rowsPerPage).toBe(30);
+		expect(plugin.settings.profiles).toEqual([profile]);
+	});
+
+	it('opens the file picker synchronously for import', () => {
+		const { tab } = createHarness();
+		const captured: { input: HTMLInputElement | null } = { input: null };
+		const clickSpy = vi
+			.spyOn(HTMLInputElement.prototype, 'click')
+			.mockImplementation(function (this: HTMLInputElement) {
+				captured.input = this;
+			});
+		try {
+			tab.chooseSettingsBackup();
+			expect(captured.input?.type).toBe('file');
+			expect(captured.input?.accept).toBe('.json,application/json');
+			expect(
+				captured.input?.classList.contains('oneline-file-input'),
+			).toBe(true);
+			expect(clickSpy).toHaveBeenCalledTimes(1);
+		} finally {
+			clickSpy.mockRestore();
+			captured.input?.remove();
+		}
+	});
+
+	it('renders backup and restore controls', () => {
+		const { tab } = createHarness(false);
+		tab.display();
+		const text = tab.containerEl.textContent;
+		expect(text).toContain('Backup & restore');
+		expect(text).toContain('Export settings');
+		expect(text).toContain('Import settings');
+		const buttons = [...tab.containerEl.querySelectorAll('button')].map(
+			(button) => button.textContent,
+		);
+		expect(buttons).toContain('Export');
+		expect(buttons).toContain('Import');
 	});
 
 	it('shows prefix validation errors and empty include warnings', () => {
