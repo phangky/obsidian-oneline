@@ -45,11 +45,21 @@ function rowCheckboxes(modal: CommonColumnsModal): HTMLInputElement[] {
 function rowByName(modal: CommonColumnsModal, label: string): HTMLElement {
 	const found = rows(modal).find(
 		(row) =>
-			row.querySelector('.oneline-common-column-option span')?.textContent ===
-			label,
+			row.querySelector<HTMLInputElement>('.oneline-column-name-input')
+				?.value === label,
 	);
 	if (!found) {
 		throw new Error(`row not found: ${label}`);
+	}
+	return found;
+}
+
+function nameInput(row: HTMLElement): HTMLInputElement {
+	const found = row.querySelector<HTMLInputElement>(
+		'.oneline-column-name-input',
+	);
+	if (!found) {
+		throw new Error('column name input not found');
 	}
 	return found;
 }
@@ -257,6 +267,48 @@ describe('CommonColumnsModal', () => {
 		addColumn(modal, '🍜Dish | 📍Place');
 		expect(addError(modal).textContent).toBe('Add one column at a time.');
 		expect(rows(modal)).toHaveLength(initialRows);
+	});
+
+	it('renames a column inline while preserving modifiers', () => {
+		const { modal, onConfirm } = openModal('📅Date | 💰Price:right:sum');
+		const date = rowByName(modal, '📅Date');
+		const input = nameInput(date);
+		const checkbox = date.querySelector<HTMLInputElement>(
+			'.oneline-column-toggle',
+		);
+		input.value = '📆Day';
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+		expect(rowByName(modal, '📆Day')).toBe(date);
+		expect(checkbox?.getAttribute('aria-label')).toBe('📆Day');
+
+		button(modal, 'Apply').click();
+		expect(onConfirm.mock.calls[0]?.[0]).toBe(
+			'📆Day | 💰Price:right:sum',
+		);
+	});
+
+	it('rejects invalid or duplicate renames and blocks apply', () => {
+		const { modal, onConfirm } = openModal('📅Date | 💰Price:right:sum');
+		const input = nameInput(rowByName(modal, '📅Date'));
+
+		input.value = '';
+		button(modal, 'Apply').click();
+		expect(onConfirm).not.toHaveBeenCalled();
+		expect(addError(modal).textContent).toBe('Enter a column name.');
+
+		input.value = '💰Price';
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+		expect(addError(modal).textContent).toBe(
+			'Column "Price" already exists.',
+		);
+		button(modal, 'Apply').click();
+		expect(onConfirm).not.toHaveBeenCalled();
+
+		input.value = '📅Date:right';
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+		expect(addError(modal).textContent).toContain('cannot contain');
+		button(modal, 'Apply').click();
+		expect(onConfirm).not.toHaveBeenCalled();
 	});
 
 	it('keeps current order when applying unchanged', () => {

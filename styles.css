@@ -374,6 +374,25 @@
 	cursor: pointer;
 }
 
+.oneline-column-name-input {
+	flex: 0 1 auto;
+	width: auto;
+	min-width: 8em;
+	max-width: 18em;
+	padding: 0.15em 0.35em;
+	border: 1px solid transparent;
+	border-radius: var(--radius-s);
+	background: transparent;
+	color: var(--text-normal);
+	font-size: inherit;
+}
+
+.oneline-column-name-input:hover,
+.oneline-column-name-input:focus {
+	border-color: var(--background-modifier-border);
+	background: var(--background-primary);
+}
+
 .oneline-column-modifiers {
 	display: flex;
 	flex-wrap: wrap;

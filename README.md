@@ -289,9 +289,9 @@ columns. There is no fixed column limit; wide tables scroll horizontally.
 In the profile editor, enter only the fields after the tag; OneLine adds `#tag |`
 when saving. Use **Choose columns...** under the table header to add common or
 remove existing columns, and **Add column** inside the picker to enter a custom
-column; manual columns are shown and can be unchecked to remove them. Each
-selected column also has controls for `:left` / `:center` / `:right` alignment and
-`:sum`.
+column; manual columns are shown and can be unchecked to remove them. Column
+names can be edited directly in the picker, and each selected column has controls
+for `:left` / `:center` / `:right` alignment and `:sum`.
 
 Rules:
 

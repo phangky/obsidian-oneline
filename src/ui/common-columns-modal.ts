@@ -16,11 +16,26 @@ export interface CommonColumnsModalOptions {
 
 const ALIGNMENTS: readonly ColumnAlignment[] = ['left', 'center', 'right'];
 
+type ParsedColumnInput =
+	| {
+			ok: true;
+			icon: string;
+			name: string;
+			align: ColumnAlignment;
+			summarize: boolean;
+	  }
+	| { ok: false; error: string };
+
 export class CommonColumnsModal extends Modal {
 	private readonly options: CommonColumnsModalOptions;
 	private rows: ColumnPickerRow[] = [];
 	private listEl: HTMLElement | null = null;
 	private errorEl: HTMLElement | null = null;
+	private nameInputs: {
+		row: ColumnPickerRow;
+		input: HTMLInputElement;
+		checkbox: HTMLInputElement;
+	}[] = [];
 
 	constructor(app: App, options: CommonColumnsModalOptions) {
 		super(app);
@@ -49,6 +64,13 @@ export class CommonColumnsModal extends Modal {
 					.setButtonText(t('commonColumns.apply'))
 					.setCta()
 					.onClick(() => {
+						const valid = this.nameInputs.every(
+							({ row, input, checkbox }) =>
+								this.applyColumnLabel(row, input, checkbox),
+						);
+						if (!valid) {
+							return;
+						}
 						this.options.onConfirm(columnPickerHeader(this.rows));
 						this.close();
 					});
@@ -60,6 +82,7 @@ export class CommonColumnsModal extends Modal {
 		this.rows = [];
 		this.listEl = null;
 		this.errorEl = null;
+		this.nameInputs = [];
 	}
 
 	private renderRow(
@@ -76,7 +99,26 @@ export class CommonColumnsModal extends Modal {
 			type: 'checkbox',
 		});
 		checkbox.checked = row.checked;
-		label.createSpan({ text: `${row.icon}${row.name}` });
+		const nameInput = rowEl.createEl('input', {
+			cls: 'oneline-column-name-input',
+			type: 'text',
+		});
+		nameInput.value = `${row.icon}${row.name}`;
+		nameInput.size = Math.min(20, Math.max(10, nameInput.value.length + 1));
+		nameInput.setAttr('aria-label', nameInput.value);
+		checkbox.setAttr('aria-label', nameInput.value);
+		nameInput.addEventListener('change', () => {
+			this.applyColumnLabel(row, nameInput, checkbox);
+		});
+		nameInput.addEventListener('keydown', (event) => {
+			if (event.key === 'Enter') {
+				event.preventDefault();
+				if (this.applyColumnLabel(row, nameInput, checkbox)) {
+					nameInput.blur();
+				}
+			}
+		});
+		this.nameInputs.push({ row, input: nameInput, checkbox });
 
 		const modifiers = rowEl.createDiv({
 			cls: 'oneline-column-modifiers',
@@ -189,47 +231,24 @@ export class CommonColumnsModal extends Modal {
 	}
 
 	private addColumnFromInput(input: HTMLInputElement): void {
-		const value = input.value.trim();
-		if (value.length === 0) {
-			this.showAddError(t('commonColumns.errorEmpty'));
+		const parsed = this.parseColumnInput(input.value.trim(), true);
+		if (!parsed.ok) {
+			this.showAddError(parsed.error);
 			return;
 		}
-		if (/[|｜]/u.test(value)) {
-			this.showAddError(t('commonColumns.errorSingle'));
-			return;
-		}
-		const parsed = parseHeader(`#oneline-column | ${value}`);
-		if (!parsed.schema) {
-			const issue = parsed.issues[0];
-			if (
-				!issue ||
-				issue.code === 'column-empty' ||
-				issue.code === 'column-name'
-			) {
-				this.showAddError(t('commonColumns.errorEmpty'));
-			} else {
-				this.showAddError(t(issue.message.key, issue.message.params));
-			}
-			return;
-		}
-		const column = parsed.schema.columns[0];
-		if (!column) {
-			this.showAddError(t('commonColumns.errorEmpty'));
-			return;
-		}
-		const key = column.name.toLowerCase();
+		const key = parsed.name.toLowerCase();
 		if (this.rows.some((row) => row.key === key)) {
 			this.showAddError(
-				t('commonColumns.errorDuplicate', { name: column.name }),
+				t('commonColumns.errorDuplicate', { name: parsed.name }),
 			);
 			return;
 		}
 		const row: ColumnPickerRow = {
 			key,
-			icon: column.icon,
-			name: column.name,
-			align: column.align,
-			summarize: column.summarize === true,
+			icon: parsed.icon,
+			name: parsed.name,
+			align: parsed.align,
+			summarize: parsed.summarize,
 			checked: true,
 		};
 		const rowIndex = this.rows.length;
@@ -241,6 +260,84 @@ export class CommonColumnsModal extends Modal {
 		input.value = '';
 		this.showAddError('');
 		input.focus();
+	}
+
+	private applyColumnLabel(
+		row: ColumnPickerRow,
+		input: HTMLInputElement,
+		checkbox: HTMLInputElement,
+	): boolean {
+		const parsed = this.parseColumnInput(input.value.trim(), false);
+		if (!parsed.ok) {
+			this.showAddError(parsed.error);
+			input.focus();
+			return false;
+		}
+		const key = parsed.name.toLowerCase();
+		if (
+			this.rows.some(
+				(candidate) => candidate !== row && candidate.key === key,
+			)
+		) {
+			this.showAddError(
+				t('commonColumns.errorDuplicate', { name: parsed.name }),
+			);
+			input.focus();
+			return false;
+		}
+		row.icon = parsed.icon;
+		row.name = parsed.name;
+		row.key = key;
+		input.value = `${row.icon}${row.name}`;
+		input.size = Math.min(20, Math.max(10, input.value.length + 1));
+		input.setAttr('aria-label', input.value);
+		checkbox.setAttr('aria-label', input.value);
+		this.showAddError('');
+		return true;
+	}
+
+	private parseColumnInput(
+		value: string,
+		allowModifiers: boolean,
+	): ParsedColumnInput {
+		if (value.length === 0) {
+			return { ok: false, error: t('commonColumns.errorEmpty') };
+		}
+		if (/[|｜]/u.test(value)) {
+			return { ok: false, error: t('commonColumns.errorSingle') };
+		}
+		if (!allowModifiers && /[:：]/u.test(value)) {
+			return {
+				ok: false,
+				error: t('schema.columnChars', { name: value }),
+			};
+		}
+		const parsed = parseHeader(`#oneline-column | ${value}`);
+		if (!parsed.schema) {
+			const issue = parsed.issues[0];
+			if (
+				!issue ||
+				issue.code === 'column-empty' ||
+				issue.code === 'column-name'
+			) {
+				return { ok: false, error: t('commonColumns.errorEmpty') };
+			}
+			return {
+				ok: false,
+				error: t(issue.message.key, issue.message.params),
+			};
+		}
+		const column = parsed.schema.columns[0];
+		if (!column) {
+			return { ok: false, error: t('commonColumns.errorEmpty') };
+		}
+		return {
+			ok: true,
+			icon: column.icon,
+			name: column.name,
+			align: column.align,
+			summarize: column.summarize === true,
+		};
 	}
 
 	private showAddError(message: string): void {
