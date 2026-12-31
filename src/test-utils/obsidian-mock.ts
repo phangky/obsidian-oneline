@@ -150,8 +150,12 @@ export class PluginSettingTab {
 
 export class Setting {
 	readonly descEl: HTMLElement;
+	readonly settingEl: HTMLElement;
+	readonly controlEl: HTMLElement;
 
 	constructor(private readonly containerEl: HTMLElement) {
+		this.settingEl = containerEl;
+		this.controlEl = containerEl;
 		this.descEl = createHtmlElement('div');
 		this.containerEl.appendChild(this.descEl);
 	}

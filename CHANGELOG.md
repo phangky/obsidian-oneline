@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-31
+
+### Added
+
+- Add a Column Editor to the profile editor: choose common or existing columns,
+  remove columns by unchecking them, and add custom columns directly from the
+  modal.
+- Add per-column modifier controls for `:left` / `:center` / `:right` alignment
+  and `:sum`.
+- Validate custom columns inline for empty or duplicate names, invalid
+  characters, reserved names, and multi-column input.
+
+### Changed
+
+- Improve the table-header editor with concise format hints, a localized
+  placeholder, and a compact layout with the column picker button below the
+  textarea.
+- Preserve existing column order and custom icons/modifiers when editing columns
+  through the picker.
+
 ## [0.6.0] - 2026-12-25
 
 ### Added
@@ -145,7 +165,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Local-only indexing with automatic refresh.
   - English, Simplified Chinese, and Traditional Chinese interface.
 
-[Unreleased]: https://github.com/phangky/obsidian-oneline/compare/0.6.0...main
+[Unreleased]: https://github.com/phangky/obsidian-oneline/compare/0.7.0...main
+[0.7.0]: https://github.com/phangky/obsidian-oneline/compare/0.6.0...0.7.0
 [0.6.0]: https://github.com/phangky/obsidian-oneline/compare/0.5.2...0.6.0
 [0.5.2]: https://github.com/phangky/obsidian-oneline/compare/0.5.1...0.5.2
 [0.5.1]: https://github.com/phangky/obsidian-oneline/compare/0.5.0...0.5.1

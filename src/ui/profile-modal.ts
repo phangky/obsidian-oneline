@@ -10,6 +10,7 @@ import {
 } from '../settings-model';
 import { t } from '../i18n';
 import type { Message, TagProfile } from '../types';
+import { CommonColumnsModal } from './common-columns-modal';
 
 export interface ProfileModalOptions {
 	profile?: TagProfile;
@@ -26,6 +27,7 @@ export class ProfileModal extends Modal {
 	private triggerValue = '';
 	private snippetValue = '';
 	private tagComponent: TextComponent | null = null;
+	private headerComponent: TextAreaComponent | null = null;
 	private snippetComponent: TextAreaComponent | null = null;
 	private messagesEl: HTMLElement | null = null;
 	private warningsAccepted = false;
@@ -62,10 +64,11 @@ export class ProfileModal extends Modal {
 				});
 			});
 
-		new Setting(contentEl)
+		const headerSetting = new Setting(contentEl)
 			.setName(t('modal.header'))
 			.setDesc(t('modal.headerDesc'))
 			.addTextArea((text) => {
+				this.headerComponent = text;
 				text.setValue(this.headerValue);
 				text.inputEl.rows = 4;
 				text.inputEl.placeholder = t('modal.headerPlaceholder');
@@ -74,6 +77,32 @@ export class ProfileModal extends Modal {
 					this.resetMessages();
 				});
 			});
+		headerSetting.settingEl.addClass('oneline-profile-header-setting');
+		headerSetting.controlEl.addClass('oneline-profile-header-control');
+		const headerActions = headerSetting.controlEl.createDiv({
+			cls: 'oneline-header-actions',
+		});
+		const chooseColumns = headerActions.createEl('button', {
+			cls: 'oneline-column-picker-button',
+			text: t('commonColumns.button'),
+			attr: { type: 'button' },
+		});
+		chooseColumns.addEventListener('click', () => {
+			this.openCommonColumnsModal();
+		});
+
+		const hints = headerSetting.descEl.createDiv({
+			cls: 'oneline-header-hints',
+		});
+		hints.createDiv({
+			cls: 'oneline-header-hints-title',
+			text: t('modal.headerHints.heading'),
+		});
+		const hintList = hints.createEl('ul');
+		hintList.createEl('li', { text: t('modal.headerHints.format') });
+		hintList.createEl('li', { text: t('modal.headerHints.names') });
+		hintList.createEl('li', { text: t('modal.headerHints.modifiers') });
+		hintList.createEl('li', { text: t('modal.headerHints.tag') });
 
 		new Setting(contentEl)
 			.setName(t('modal.trigger'))
@@ -141,8 +170,23 @@ export class ProfileModal extends Modal {
 	onClose(): void {
 		this.contentEl.empty();
 		this.tagComponent = null;
+		this.headerComponent = null;
 		this.snippetComponent = null;
 		this.messagesEl = null;
+	}
+
+	private openCommonColumnsModal(): void {
+		new CommonColumnsModal(this.app, {
+			existingHeader: this.headerValue,
+			onConfirm: (header) => {
+				if (header === this.headerValue) {
+					return;
+				}
+				this.headerValue = header;
+				this.headerComponent?.setValue(header);
+				this.resetMessages();
+			},
+		}).open();
 	}
 
 	private save(): void {

@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('obsidian', async () => import('./test-utils/obsidian-mock'));
 
+import { Modal } from 'obsidian';
 import { ConfirmDeleteModal, ProfileModal } from './ui/profile-modal';
+import { CommonColumnsModal } from './ui/common-columns-modal';
 import { MAX_TRIGGER_LENGTH } from './constants';
 import { installObsidianDom } from './test-utils/dom';
 import type { TagProfile } from './types';
@@ -137,6 +139,44 @@ describe('ProfileModal', () => {
 		button(modal, 'Generate').click();
 
 		expect((textareas[1] as HTMLTextAreaElement).value).toBe('🍜${cursor} | 📍');
+	});
+
+	it('applies the header returned by the column picker', () => {
+		const { modal } = openModal(undefined, []);
+		const header = modal.contentEl.querySelector('textarea') as HTMLTextAreaElement;
+		const openSpy = vi
+			.spyOn(Modal.prototype, 'open')
+			.mockImplementation(function (this: Modal) {
+				if (this instanceof CommonColumnsModal) {
+					const options = (
+						this as unknown as {
+							options: {
+								onConfirm: (header: string) => void;
+							};
+						}
+					).options;
+					options.onConfirm('📅Date | 💰Price:right:sum');
+				}
+			});
+		try {
+			button(modal, 'Choose columns...').click();
+			expect(openSpy).toHaveBeenCalledTimes(1);
+			expect(header.value).toBe('📅Date | 💰Price:right:sum');
+		} finally {
+			openSpy.mockRestore();
+		}
+	});
+
+	it('shows header format hints and placeholder', () => {
+		const { modal } = openModal(undefined, []);
+		const header = modal.contentEl.querySelector('textarea') as HTMLTextAreaElement;
+		expect(header.placeholder).toBe('📅Date | 🎪Activity | 📍Place');
+		const text = modal.contentEl.textContent;
+		expect(text).toContain('Format tips');
+		expect(text).toContain(
+			'Modifiers: :left / :center / :right for alignment; :sum for totals',
+		);
+		expect(text).toContain('The #tag is added automatically.');
 	});
 
 	it('deletes only after confirmation', () => {

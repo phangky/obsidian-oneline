@@ -315,6 +315,128 @@
 	padding: 0.5em 0;
 }
 
+.oneline-profile-header-setting {
+	padding-bottom: 0;
+	margin-bottom: 0;
+}
+
+.oneline-profile-header-control {
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 0.5em;
+}
+
+.oneline-header-actions {
+	display: flex;
+	justify-content: flex-end;
+}
+
+.oneline-header-hints {
+	margin: 1em 0 0;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.oneline-header-hints-title {
+	font-weight: var(--font-semibold);
+	margin-bottom: 0.15em;
+}
+
+.oneline-header-hints ul {
+	margin: 0;
+	padding-left: 1.2em;
+}
+
+.oneline-header-hints li {
+	margin: 0.15em 0;
+}
+
+.oneline-common-column-list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4em;
+	max-height: 40vh;
+	margin: 0.75em 0 1em;
+	overflow-y: auto;
+}
+
+.oneline-common-column-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4em 0.75em;
+}
+
+.oneline-common-column-option {
+	display: flex;
+	align-items: center;
+	gap: 0.5em;
+	cursor: pointer;
+}
+
+.oneline-column-modifiers {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.35em;
+	margin-left: auto;
+}
+
+.oneline-align-group {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25em;
+}
+
+.oneline-modifier-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25em;
+	padding: 0.15em 0.5em;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 999px;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	cursor: pointer;
+	user-select: none;
+}
+
+.oneline-modifier-chip.is-selected {
+	border-color: var(--interactive-accent);
+	background: var(--background-modifier-hover);
+	color: var(--text-accent);
+}
+
+.oneline-modifier-chip.is-disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.oneline-add-column {
+	margin-top: 0.25em;
+}
+
+.oneline-add-column-label {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	margin-bottom: 0.25em;
+}
+
+.oneline-add-column-controls {
+	display: flex;
+	gap: 0.5em;
+}
+
+.oneline-add-column-input {
+	flex: 1;
+	min-width: 0;
+}
+
+.oneline-add-column-button {
+	white-space: nowrap;
+}
+
 .oneline-file-input {
 	position: fixed;
 	left: -9999px;
